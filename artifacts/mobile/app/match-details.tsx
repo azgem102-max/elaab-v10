@@ -755,20 +755,6 @@ export default function MatchDetailsScreen() {
             {match.status !== "completed" && match.status !== "cancelled" && (
               <>
                 <Pressable
-                  style={[styles.organizerActionBtn, { overflow: "hidden" }]}
-                  onPress={() => router.push({ pathname: "/manage-match", params: { id: match.id } })}
-                >
-                  <LinearGradient
-                    colors={[sc, sc + "CC"]}
-                    start={{ x: 0, y: 0 }}
-                    end={{ x: 1, y: 0 }}
-                    style={styles.organizerActionBtnInner}
-                  >
-                    <Ionicons name="shield-checkmark-outline" size={18} color="#fff" />
-                    <Text style={[styles.organizerActionBtnText, { color: "#fff" }]}>إدارة {sessionLabel}</Text>
-                  </LinearGradient>
-                </Pressable>
-                <Pressable
                   style={[styles.organizerActionBtn, { backgroundColor: colors.surfaceContainerLow }]}
                   onPress={handleShareInviteLink}
                 >
@@ -826,7 +812,7 @@ export default function MatchDetailsScreen() {
             onPress={() => router.push({ pathname: "/post-match-rating", params: { id: match.id } })}
             style={styles.footerBtnFull}
           />
-        ) : match.joinedByCurrentUser ? (
+        ) : match.joinedByCurrentUser && !isOrganizer ? (
           <Pressable
             style={[styles.footerBtn, styles.footerBtnLeave, { backgroundColor: colors.surfaceContainerLow }]}
             onPress={() => {
@@ -850,6 +836,21 @@ export default function MatchDetailsScreen() {
               <Ionicons name="exit-outline" size={20} color={colors.destructive} />
               <Text style={[styles.footerBtnText, { color: colors.destructive }]}>مغادرة {sessionLabel}</Text>
             </View>
+          </Pressable>
+        ) : isOrganizer ? (
+          <Pressable
+            style={[styles.footerBtn, { overflow: "hidden" }]}
+            onPress={() => router.push({ pathname: "/manage-match", params: { id: match.id } })}
+          >
+            <LinearGradient
+              colors={[sc, sc + "CC"]}
+              start={{ x: 0, y: 0 }}
+              end={{ x: 1, y: 0 }}
+              style={styles.footerBtnGradient}
+            >
+              <Ionicons name="shield-checkmark-outline" size={20} color="#fff" />
+              <Text style={[styles.footerBtnText, { color: "#fff" }]}>إدارة {sessionLabel}</Text>
+            </LinearGradient>
           </Pressable>
         ) : isFull ? (
           <Pressable style={[styles.footerBtn, { overflow: "hidden" }]} disabled>
