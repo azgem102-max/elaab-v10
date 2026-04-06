@@ -4,9 +4,10 @@ import { neu } from "@/constants/neu";
 import { Ionicons } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
 import { router, useLocalSearchParams } from "expo-router";
-import React, { useState, useRef } from "react";
+import React, { useState, useRef, useEffect } from "react";
 import {
   Alert,
+  Animated,
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -19,6 +20,8 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { GlassScreenHeader } from "@/components/glass/GlassScreenHeader";
 import { SportGradientButton } from "@/components/SportGradientButton";
+import { getSportTheme } from "@/constants/sportTheme";
+import { LiquidProgressBar } from "@/components/glass/LiquidProgressBar";
 
 function toYMD(date: Date | string): string {
   const d = date instanceof Date ? date : new Date(date);
@@ -49,6 +52,63 @@ function withAlpha(color: string, alpha: number): string {
   return `rgba(${r},${g},${b},${alpha})`;
 }
 
+const softStyles = StyleSheet.create({
+  label: { fontSize: 14, fontFamily: "Cairo_700Bold", textAlign: "right" },
+  inputWrap: {
+    borderRadius: 14,
+    borderBottomWidth: 1,
+    borderBottomColor: "transparent",
+    overflow: "hidden",
+  },
+  iconRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    paddingLeft: 12,
+  },
+  inputFlex: { flex: 1 },
+  input: { paddingHorizontal: 16, paddingVertical: 14, fontSize: 15 },
+  errorText: { fontSize: 12, fontFamily: "Cairo_400Regular", textAlign: "right" },
+});
+
+interface VenueInputProps {
+  venue: string;
+  onChangeVenue: (v: string) => void;
+  onBlur: () => void;
+  hasError: boolean;
+  accentColor: string;
+  colors: ReturnType<typeof useColors>;
+}
+
+function VenueInput({ venue, onChangeVenue, onBlur, hasError, accentColor, colors }: VenueInputProps) {
+  const [focused, setFocused] = useState(false);
+  return (
+    <View
+      style={[
+        softStyles.inputWrap,
+        focused ? (neu.inset as object) : (neu.raisedSm as object),
+        { backgroundColor: focused ? colors.surfaceContainerHigh : colors.surfaceContainer ?? colors.surfaceContainerHigh },
+        focused && !hasError && { borderBottomColor: accentColor, borderBottomWidth: 2 },
+        hasError && { borderBottomColor: colors.destructive, borderBottomWidth: 2 },
+        !focused && !hasError && { borderBottomWidth: 1, borderBottomColor: withAlpha(colors.mutedForeground ?? "#888", 0.2) },
+      ]}
+    >
+      <View style={softStyles.iconRow}>
+        <TextInput
+          style={[softStyles.input, softStyles.inputFlex, { color: colors.onSurface, fontFamily: "Cairo_600SemiBold" }]}
+          value={venue}
+          onChangeText={onChangeVenue}
+          placeholder="اسم الملعب..."
+          placeholderTextColor={colors.mutedForeground}
+          textAlign="right"
+          onFocus={() => setFocused(true)}
+          onBlur={() => { setFocused(false); onBlur(); }}
+        />
+        <Ionicons name="location-outline" size={18} color={focused ? accentColor : colors.mutedForeground} style={{ marginLeft: 12 }} />
+      </View>
+    </View>
+  );
+}
+
 interface SoftInputProps {
   value: string;
   onChangeText: (v: string) => void;
@@ -60,36 +120,65 @@ interface SoftInputProps {
   label: string;
   colors: ReturnType<typeof useColors>;
   onBlur?: () => void;
+  icon?: React.ComponentProps<typeof Ionicons>["name"];
 }
 
-function SoftInput({ value, onChangeText, placeholder, accentColor, multiline, keyboardType, error, label, colors, onBlur }: SoftInputProps) {
+function SoftInput({ value, onChangeText, placeholder, accentColor, multiline, keyboardType, error, label, colors, onBlur, icon }: SoftInputProps) {
   const [focused, setFocused] = useState(false);
   return (
     <View style={{ gap: 6 }}>
-      <Text style={[styles.label, { color: colors.onSurface }]}>{label}</Text>
+      <Text style={[softStyles.label, { color: colors.onSurface }]}>{label}</Text>
       <View
         style={[
-          styles.inputWrap,
-          { backgroundColor: colors.surfaceContainerHigh },
+          softStyles.inputWrap,
+          focused ? (neu.inset as object) : (neu.raisedSm as object),
+          { backgroundColor: focused ? colors.surfaceContainerHigh : colors.surfaceContainer ?? colors.surfaceContainerHigh },
           focused && !error && { borderBottomColor: accentColor, borderBottomWidth: 2 },
           !!error && { borderBottomColor: colors.destructive, borderBottomWidth: 2 },
           !focused && !error && { borderBottomWidth: 1, borderBottomColor: withAlpha(colors.mutedForeground ?? "#888", 0.2) },
         ]}
       >
-        <TextInput
-          style={[styles.input, { color: colors.onSurface, fontFamily: "Cairo_600SemiBold" }]}
-          value={value}
-          onChangeText={onChangeText}
-          placeholder={placeholder}
-          placeholderTextColor={colors.mutedForeground}
-          textAlign="right"
-          multiline={multiline}
-          keyboardType={keyboardType ?? "default"}
-          onFocus={() => setFocused(true)}
-          onBlur={() => { setFocused(false); onBlur?.(); }}
-        />
+        {icon ? (
+          <View style={softStyles.iconRow}>
+            <TextInput
+              style={[
+                softStyles.input,
+                softStyles.inputFlex,
+                { color: colors.onSurface, fontFamily: "Cairo_600SemiBold" },
+                multiline && { minHeight: 80, textAlignVertical: "top" },
+              ]}
+              value={value}
+              onChangeText={onChangeText}
+              placeholder={placeholder}
+              placeholderTextColor={colors.mutedForeground}
+              textAlign="right"
+              multiline={multiline}
+              keyboardType={keyboardType ?? "default"}
+              onFocus={() => setFocused(true)}
+              onBlur={() => { setFocused(false); onBlur?.(); }}
+            />
+            <Ionicons name={icon} size={18} color={focused ? accentColor : colors.mutedForeground} style={{ marginLeft: 12 }} />
+          </View>
+        ) : (
+          <TextInput
+            style={[
+              softStyles.input,
+              { color: colors.onSurface, fontFamily: "Cairo_600SemiBold" },
+              multiline && { minHeight: 80, textAlignVertical: "top" },
+            ]}
+            value={value}
+            onChangeText={onChangeText}
+            placeholder={placeholder}
+            placeholderTextColor={colors.mutedForeground}
+            textAlign="right"
+            multiline={multiline}
+            keyboardType={keyboardType ?? "default"}
+            onFocus={() => setFocused(true)}
+            onBlur={() => { setFocused(false); onBlur?.(); }}
+          />
+        )}
       </View>
-      {error ? <Text style={[styles.errorText, { color: colors.destructive }]}>{error}</Text> : null}
+      {error ? <Text style={[softStyles.errorText, { color: colors.destructive }]}>{error}</Text> : null}
     </View>
   );
 }
@@ -101,6 +190,12 @@ export default function EditMatchScreen() {
   const { matches, updateMatch, user } = useApp();
   const topPad = Platform.OS === "web" ? 67 : insets.top;
   const botPad = Platform.OS === "web" ? 34 : insets.bottom;
+
+  const fadeAnim = useRef(new Animated.Value(0)).current;
+
+  useEffect(() => {
+    Animated.timing(fadeAnim, { toValue: 1, duration: 320, useNativeDriver: true }).start();
+  }, [fadeAnim]);
 
   const match = matches.find((m) => m.id === id) as Match | undefined;
 
@@ -136,6 +231,7 @@ export default function EditMatchScreen() {
   const [saving, setSaving] = useState(false);
 
   const sc = match ? sportColor(match.sport, colors) : colors.primary;
+  const sportTheme = match ? getSportTheme(match.sport) : null;
 
   if (!match) {
     return (
@@ -209,249 +305,258 @@ export default function EditMatchScreen() {
   const isPadelOrTennis = match.sport === "padel" || match.sport === "tennis";
 
   return (
-    <KeyboardAvoidingView style={[styles.container, { backgroundColor: "transparent" }]} behavior={Platform.OS === "ios" ? "padding" : "height"}>
-      <GlassScreenHeader style={{ paddingTop: topPad + 8, paddingBottom: 8 }}>
-        <View style={styles.navHeader}>
-          <Pressable onPress={() => router.back()} style={[styles.backBtn, neu.raisedSm, { backgroundColor: colors.surfaceContainerLow }]}>
-            <Ionicons name="chevron-forward" size={22} color={colors.onSurface} />
-          </Pressable>
-          <Text style={[styles.navTitle, { color: colors.onSurface }]}>تعديل المباراة</Text>
-          <View style={{ width: 40 }} />
-        </View>
-      </GlassScreenHeader>
+    <Animated.View style={[styles.container, { backgroundColor: "transparent", opacity: fadeAnim }]}>
+      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : "height"}>
+        <GlassScreenHeader
+          style={{
+            paddingTop: topPad + 8,
+            paddingBottom: 0,
+            backgroundColor: sportTheme ? withAlpha(sportTheme.primaryContainer, 0.18) : undefined,
+          }}
+        >
+          <View style={styles.navHeader}>
+            <Pressable onPress={() => router.back()} style={[styles.backBtn, neu.raisedSm, { backgroundColor: withAlpha(sc, 0.12) }]}>
+              <Ionicons name="chevron-forward" size={22} color={sc} />
+            </Pressable>
+            <Text style={[styles.navTitle, { color: sc }]}>تعديل المباراة</Text>
+            <View style={{ width: 40 }} />
+          </View>
+          <View style={{ paddingHorizontal: 0, paddingTop: 8, paddingBottom: 0 }}>
+            <LiquidProgressBar progress={1} sport={match.sport} height={4} showShimmer />
+          </View>
+        </GlassScreenHeader>
 
-      <ScrollView
-        contentContainerStyle={[styles.scroll, { paddingBottom: botPad + 24, paddingTop: 16 }]}
-        showsVerticalScrollIndicator={false}
-      >
-        <View style={styles.section}>
-          <Text style={[styles.sectionTitle, { color: colors.onSurface }]}>المعلومات الأساسية</Text>
+        <ScrollView
+          contentContainerStyle={[styles.scroll, { paddingBottom: botPad + 24, paddingTop: 16 }]}
+          showsVerticalScrollIndicator={false}
+        >
+          <View style={styles.section}>
+            <Text style={[styles.sectionTitle, { color: sc }]}>المعلومات الأساسية</Text>
 
-          <SoftInput
-            label="عنوان المباراة"
-            value={title}
-            onChangeText={(v) => { setTitle(v); if (v.trim()) setErrors((e) => ({ ...e, title: "" })); }}
-            placeholder="مثال: مباراة الجمعة المعتادة"
-            accentColor={sc}
-            error={errors.title}
-            colors={colors}
-          />
+            <SoftInput
+              label="عنوان المباراة"
+              value={title}
+              onChangeText={(v) => { setTitle(v); if (v.trim()) setErrors((e) => ({ ...e, title: "" })); }}
+              placeholder="مثال: مباراة الجمعة المعتادة"
+              accentColor={sc}
+              error={errors.title}
+              colors={colors}
+              icon="trophy-outline"
+            />
 
-          <SoftInput
-            label="وصف (اختياري)"
-            value={description}
-            onChangeText={setDescription}
-            placeholder="أضف تفاصيل إضافية..."
-            accentColor={sc}
-            multiline
-            colors={colors}
-          />
-        </View>
+            <SoftInput
+              label="وصف (اختياري)"
+              value={description}
+              onChangeText={setDescription}
+              placeholder="أضف تفاصيل إضافية..."
+              accentColor={sc}
+              multiline
+              colors={colors}
+              icon="document-text-outline"
+            />
+          </View>
 
-        <View style={styles.section}>
-          <Text style={[styles.sectionTitle, { color: colors.onSurface }]}>الموعد والمكان</Text>
+          <View style={styles.section}>
+            <Text style={[styles.sectionTitle, { color: sc }]}>الموعد والمكان</Text>
 
-          <View style={{ gap: 6 }}>
-            <Text style={[styles.label, { color: colors.onSurface }]}>التاريخ</Text>
-            {selectedDate === null && (
-              <View style={[styles.dateOutOfRangeBadge, { backgroundColor: withAlpha(sc, 0.12) }]}>
-                <Ionicons name="calendar-outline" size={14} color={sc} />
-                <Text style={[styles.dateOutOfRangeText, { color: sc }]}>
-                  التاريخ الحالي: {match.date} — اختر تاريخاً جديداً أدناه أو اتركه كما هو
-                </Text>
-              </View>
-            )}
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 10, paddingVertical: 4 }}>
-              {days.map((d, i) => {
-                const isSelected = selectedDate === i;
-                return (
+            <View style={{ gap: 6 }}>
+              <Text style={[softStyles.label, { color: colors.onSurface }]}>التاريخ</Text>
+              {selectedDate === null && (
+                <View style={[styles.dateOutOfRangeBadge, { backgroundColor: withAlpha(sc, 0.12) }]}>
+                  <Ionicons name="calendar-outline" size={14} color={sc} />
+                  <Text style={[styles.dateOutOfRangeText, { color: sc }]}>
+                    التاريخ الحالي: {match.date} — اختر تاريخاً جديداً أدناه أو اتركه كما هو
+                  </Text>
+                </View>
+              )}
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 10, paddingVertical: 4 }}>
+                {days.map((d, i) => {
+                  const isSelected = selectedDate === i;
+                  return (
+                    <Pressable
+                      key={i}
+                      style={[
+                        styles.dateCard,
+                        isSelected
+                          ? { backgroundColor: sc }
+                          : [neu.raisedSm, { backgroundColor: colors.surfaceContainerHigh }],
+                      ]}
+                      onPress={() => setSelectedDate(i)}
+                    >
+                      <Text style={[styles.dateDayName, { color: isSelected ? "#fff" : colors.mutedForeground }]}>
+                        {DAY_LABELS[d.getDay()]}
+                      </Text>
+                      <Text style={[styles.dateNum, { color: isSelected ? "#fff" : colors.onSurface }]}>{d.getDate()}</Text>
+                      <Text style={[styles.dateMonth, { color: isSelected ? "rgba(255,255,255,0.8)" : colors.mutedForeground }]}>
+                        {MONTH_LABELS[d.getMonth()]?.slice(0, 3)}
+                      </Text>
+                    </Pressable>
+                  );
+                })}
+              </ScrollView>
+            </View>
+
+            <View style={{ gap: 6 }}>
+              <Text style={[softStyles.label, { color: colors.onSurface }]}>الوقت</Text>
+              <View style={styles.timesGrid}>
+                {TIMES.map((t) => (
                   <Pressable
-                    key={i}
+                    key={t}
                     style={[
-                      styles.dateCard,
-                      isSelected
+                      styles.timeChip,
+                      selectedTime === t
                         ? { backgroundColor: sc }
                         : [neu.raisedSm, { backgroundColor: colors.surfaceContainerHigh }],
                     ]}
-                    onPress={() => setSelectedDate(i)}
+                    onPress={() => setSelectedTime(t)}
                   >
-                    <Text style={[styles.dateDayName, { color: isSelected ? "#fff" : colors.mutedForeground }]}>
-                      {DAY_LABELS[d.getDay()]}
-                    </Text>
-                    <Text style={[styles.dateNum, { color: isSelected ? "#fff" : colors.onSurface }]}>{d.getDate()}</Text>
-                    <Text style={[styles.dateMonth, { color: isSelected ? "rgba(255,255,255,0.8)" : colors.mutedForeground }]}>
-                      {MONTH_LABELS[d.getMonth()]?.slice(0, 3)}
-                    </Text>
+                    <Text style={[styles.timeText, { color: selectedTime === t ? "#fff" : colors.onSurfaceVariant }]}>{t}</Text>
                   </Pressable>
-                );
-              })}
-            </ScrollView>
-          </View>
-
-          <View style={{ gap: 6 }}>
-            <Text style={[styles.label, { color: colors.onSurface }]}>الوقت</Text>
-            <View style={styles.timesGrid}>
-              {TIMES.map((t) => (
-                <Pressable
-                  key={t}
-                  style={[
-                    styles.timeChip,
-                    selectedTime === t
-                      ? { backgroundColor: sc }
-                      : [neu.raisedSm, { backgroundColor: colors.surfaceContainerHigh }],
-                  ]}
-                  onPress={() => setSelectedTime(t)}
-                >
-                  <Text style={[styles.timeText, { color: selectedTime === t ? "#fff" : colors.onSurfaceVariant }]}>{t}</Text>
-                </Pressable>
-              ))}
+                ))}
+              </View>
             </View>
-          </View>
 
-          <View style={{ gap: 6 }}>
-            <Text style={[styles.label, { color: colors.onSurface }]}>الملعب</Text>
-            <View style={[
-              styles.inputWrap,
-              { backgroundColor: colors.surfaceContainerHigh, borderBottomColor: errors.venue ? colors.destructive : sc, borderBottomWidth: errors.venue ? 2 : 1 },
-            ]}>
-              <TextInput
-                style={[styles.input, { color: colors.onSurface, fontFamily: "Cairo_600SemiBold" }]}
-                value={venue}
-                onChangeText={(v) => {
+            <View style={{ gap: 6 }}>
+              <Text style={[softStyles.label, { color: colors.onSurface }]}>الملعب</Text>
+              <VenueInput
+                venue={venue}
+                onChangeVenue={(v) => {
                   setVenue(v);
                   setShowVenueSuggestions(v.length > 0);
                   if (v.trim()) setErrors((e) => ({ ...e, venue: "" }));
                 }}
                 onBlur={() => { if (!venue.trim()) setErrors((e) => ({ ...e, venue: "أدخل اسم الملعب" })); }}
-                placeholder="اسم الملعب..."
-                placeholderTextColor={colors.mutedForeground}
-                textAlign="right"
+                hasError={!!errors.venue}
+                accentColor={sc}
+                colors={colors}
               />
+              {showVenueSuggestions && (
+                <View style={[styles.suggestions, neu.raised, { backgroundColor: colors.surfaceContainerLow, borderRadius: 16 }]}>
+                  {VENUES.filter((v) => v.includes(venue)).map((v) => (
+                    <Pressable key={v} style={styles.suggestion} onPress={() => { setVenue(v); setShowVenueSuggestions(false); }}>
+                      <Ionicons name="location-outline" size={16} color={sc} />
+                      <Text style={[styles.suggestionText, { color: colors.onSurface, fontFamily: "Cairo_400Regular" }]}>{v}</Text>
+                    </Pressable>
+                  ))}
+                </View>
+              )}
+              {errors.venue && <Text style={[softStyles.errorText, { color: colors.destructive }]}>{errors.venue}</Text>}
             </View>
-            {showVenueSuggestions && (
-              <View style={[styles.suggestions, neu.raised, { backgroundColor: colors.surfaceContainerLow, borderRadius: 16 }]}>
-                {VENUES.filter((v) => v.includes(venue)).map((v) => (
-                  <Pressable key={v} style={styles.suggestion} onPress={() => { setVenue(v); setShowVenueSuggestions(false); }}>
-                    <Ionicons name="location-outline" size={16} color={sc} />
-                    <Text style={[styles.suggestionText, { color: colors.onSurface, fontFamily: "Cairo_400Regular" }]}>{v}</Text>
+
+            <SoftInput
+              label="رابط موقع الملعب (اختياري)"
+              value={venueUrl}
+              onChangeText={(v) => {
+                setVenueUrl(v);
+                if (!v.trim() || isValidUrl(v)) setVenueUrlError("");
+              }}
+              onBlur={() => {
+                if (venueUrl.trim() && !isValidUrl(venueUrl)) {
+                  setVenueUrlError("رابط غير صحيح، تأكد من أنه يبدأ بـ https://");
+                }
+              }}
+              placeholder="https://maps.google.com/..."
+              accentColor={sc}
+              error={venueUrlError}
+              colors={colors}
+              keyboardType="url"
+              icon="link-outline"
+            />
+          </View>
+
+          <View style={styles.section}>
+            <Text style={[styles.sectionTitle, { color: sc }]}>الإعدادات</Text>
+
+            {match.sport === "football" && (
+              <View style={{ gap: 6 }}>
+                <Text style={[softStyles.label, { color: colors.onSurface }]}>عدد اللاعبين</Text>
+                <View style={[styles.counterRow, neu.inset as object, { backgroundColor: colors.surfaceContainerHigh, borderRadius: 18, padding: 8 }]}>
+                  <Pressable
+                    style={[styles.counterBtn, neu.raisedSm, { backgroundColor: colors.surfaceContainerLow }]}
+                    onPress={() => setMaxPlayers((p) => Math.max(2, p - 2))}
+                  >
+                    <Ionicons name="remove" size={20} color={colors.onSurface} />
                   </Pressable>
-                ))}
+                  <Text style={[styles.counterVal, { color: sc }]}>{maxPlayers}</Text>
+                  <Pressable
+                    style={[styles.counterBtn, neu.raisedSm, { backgroundColor: colors.surfaceContainerLow }]}
+                    onPress={() => setMaxPlayers((p) => Math.min(22, p + 2))}
+                  >
+                    <Ionicons name="add" size={20} color={colors.onSurface} />
+                  </Pressable>
+                </View>
               </View>
             )}
-            {errors.venue && <Text style={[styles.errorText, { color: colors.destructive }]}>{errors.venue}</Text>}
-          </View>
 
-          <SoftInput
-            label="رابط موقع الملعب (اختياري)"
-            value={venueUrl}
-            onChangeText={(v) => {
-              setVenueUrl(v);
-              if (!v.trim() || isValidUrl(v)) setVenueUrlError("");
-            }}
-            onBlur={() => {
-              if (venueUrl.trim() && !isValidUrl(venueUrl)) {
-                setVenueUrlError("رابط غير صحيح، تأكد من أنه يبدأ بـ https://");
-              }
-            }}
-            placeholder="https://maps.google.com/..."
-            accentColor={sc}
-            error={venueUrlError}
-            colors={colors}
-            keyboardType="url"
-          />
-        </View>
+            {isPadelOrTennis && (
+              <View style={[styles.fixedBadge, { backgroundColor: withAlpha(sc, 0.1) }]}>
+                <Ionicons name="information-circle-outline" size={16} color={sc} />
+                <Text style={[styles.fixedBadgeText, { color: sc }]}>
+                  عدد اللاعبين ثابت: {match.maxPlayers} لاعب
+                </Text>
+              </View>
+            )}
 
-        <View style={styles.section}>
-          <Text style={[styles.sectionTitle, { color: colors.onSurface }]}>الإعدادات</Text>
-
-          {match.sport === "football" && (
-            <View style={{ gap: 6 }}>
-              <Text style={[styles.label, { color: colors.onSurface }]}>عدد اللاعبين</Text>
-              <View style={[styles.counterRow, neu.inset as object, { backgroundColor: colors.surfaceContainerHigh, borderRadius: 18, padding: 8 }]}>
-                <Pressable
-                  style={[styles.counterBtn, neu.raisedSm, { backgroundColor: colors.surfaceContainerLow }]}
-                  onPress={() => setMaxPlayers((p) => Math.max(2, p - 2))}
-                >
-                  <Ionicons name="remove" size={20} color={colors.onSurface} />
-                </Pressable>
-                <Text style={[styles.counterVal, { color: sc }]}>{maxPlayers}</Text>
-                <Pressable
-                  style={[styles.counterBtn, neu.raisedSm, { backgroundColor: colors.surfaceContainerLow }]}
-                  onPress={() => setMaxPlayers((p) => Math.min(22, p + 2))}
-                >
-                  <Ionicons name="add" size={20} color={colors.onSurface} />
-                </Pressable>
+            <View style={{ gap: 8 }}>
+              <Text style={[softStyles.label, { color: colors.onSurface }]}>مستوى اللاعب</Text>
+              <View style={{ flexDirection: "row", gap: 8, flexWrap: "wrap" }}>
+                {([
+                  { key: null, label: "كل المستويات", icon: "🎯" },
+                  { key: "beginner" as const, label: "مبتدئ", icon: "🌱" },
+                  { key: "intermediate" as const, label: "متوسط", icon: "⚡" },
+                  { key: "advanced" as const, label: "متقدم", icon: "🏆" },
+                ] as { key: "beginner" | "intermediate" | "advanced" | null; label: string; icon: string }[]).map((lvl) => {
+                  const isSelected = skillLevel === lvl.key;
+                  return (
+                    <Pressable
+                      key={String(lvl.key)}
+                      style={[
+                        styles.skillChip,
+                        isSelected
+                          ? { backgroundColor: withAlpha(sc, 0.15), borderColor: sc, borderWidth: 1.5 }
+                          : { backgroundColor: colors.surfaceContainerHigh },
+                      ]}
+                      onPress={() => setSkillLevel(lvl.key)}
+                    >
+                      <Text style={styles.skillChipEmoji}>{lvl.icon}</Text>
+                      <Text style={[styles.skillChipText, { color: isSelected ? sc : colors.onSurface }]}>{lvl.label}</Text>
+                    </Pressable>
+                  );
+                })}
               </View>
             </View>
-          )}
 
-          {isPadelOrTennis && (
-            <View style={[styles.fixedBadge, { backgroundColor: withAlpha(sc, 0.1) }]}>
-              <Ionicons name="information-circle-outline" size={16} color={sc} />
-              <Text style={[styles.fixedBadgeText, { color: sc }]}>
-                عدد اللاعبين ثابت: {match.maxPlayers} لاعب
-              </Text>
-            </View>
-          )}
-
-          <View style={{ gap: 8 }}>
-            <Text style={[styles.label, { color: colors.onSurface }]}>مستوى اللاعب</Text>
-            <View style={{ flexDirection: "row", gap: 8, flexWrap: "wrap" }}>
-              {([
-                { key: null, label: "كل المستويات", icon: "🎯" },
-                { key: "beginner" as const, label: "مبتدئ", icon: "🌱" },
-                { key: "intermediate" as const, label: "متوسط", icon: "⚡" },
-                { key: "advanced" as const, label: "متقدم", icon: "🏆" },
-              ] as { key: "beginner" | "intermediate" | "advanced" | null; label: string; icon: string }[]).map((lvl) => {
-                const isSelected = skillLevel === lvl.key;
-                return (
-                  <Pressable
-                    key={String(lvl.key)}
-                    style={[
-                      styles.skillChip,
-                      isSelected
-                        ? { backgroundColor: withAlpha(sc, 0.15), borderColor: sc, borderWidth: 1.5 }
-                        : { backgroundColor: colors.surfaceContainerHigh },
-                    ]}
-                    onPress={() => setSkillLevel(lvl.key)}
-                  >
-                    <Text style={styles.skillChipEmoji}>{lvl.icon}</Text>
-                    <Text style={[styles.skillChipText, { color: isSelected ? sc : colors.onSurface }]}>{lvl.label}</Text>
-                  </Pressable>
-                );
-              })}
-            </View>
+            <SoftInput
+              label="التكلفة لكل لاعب (ر.س)"
+              value={cost}
+              onChangeText={(v) => {
+                setCost(v);
+                if (!isNaN(Number(v)) && Number(v) >= 0) setErrors((e) => ({ ...e, cost: "" }));
+              }}
+              placeholder="0"
+              accentColor={sc}
+              keyboardType="numeric"
+              error={errors.cost}
+              colors={colors}
+              icon="cash-outline"
+              onBlur={() => {
+                if (isNaN(Number(cost)) || Number(cost) < 0) setErrors((e) => ({ ...e, cost: "أدخل مبلغ صحيح" }));
+              }}
+            />
           </View>
 
-          <SoftInput
-            label="التكلفة لكل لاعب (ر.س)"
-            value={cost}
-            onChangeText={(v) => {
-              setCost(v);
-              if (!isNaN(Number(v)) && Number(v) >= 0) setErrors((e) => ({ ...e, cost: "" }));
-            }}
-            placeholder="0"
-            accentColor={sc}
-            keyboardType="numeric"
-            error={errors.cost}
-            colors={colors}
-            onBlur={() => {
-              if (isNaN(Number(cost)) || Number(cost) < 0) setErrors((e) => ({ ...e, cost: "أدخل مبلغ صحيح" }));
-            }}
+          <SportGradientButton
+            label={saving ? "جاري الحفظ..." : "حفظ التعديلات"}
+            gradientStart={sc}
+            gradientEnd={sc + "AA"}
+            onPress={handleSave}
+            loading={saving}
+            disabled={saving}
+            style={{ marginTop: 8 }}
           />
-        </View>
-
-        <SportGradientButton
-          label={saving ? "جاري الحفظ..." : "حفظ التعديلات"}
-          gradientStart={sc}
-          gradientEnd={sc + "AA"}
-          onPress={handleSave}
-          loading={saving}
-          disabled={saving}
-          style={{ marginTop: 8 }}
-        />
-      </ScrollView>
-    </KeyboardAvoidingView>
+        </ScrollView>
+      </KeyboardAvoidingView>
+    </Animated.View>
   );
 }
 
@@ -471,16 +576,6 @@ const styles = StyleSheet.create({
 
   section: { gap: 16, paddingBottom: 20 },
   sectionTitle: { fontSize: 17, fontFamily: "Cairo_700Bold", textAlign: "right" },
-
-  label: { fontSize: 14, fontFamily: "Cairo_700Bold", textAlign: "right" },
-  inputWrap: {
-    borderRadius: 14,
-    borderBottomWidth: 1,
-    borderBottomColor: "transparent",
-    overflow: "hidden",
-  },
-  input: { paddingHorizontal: 16, paddingVertical: 14, fontSize: 15 },
-  errorText: { fontSize: 12, fontFamily: "Cairo_400Regular", textAlign: "right" },
 
   dateOutOfRangeBadge: { flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 12, paddingVertical: 8, borderRadius: 12, justifyContent: "flex-end" },
   dateOutOfRangeText: { fontSize: 12, fontFamily: "Cairo_400Regular", textAlign: "right", flex: 1 },
