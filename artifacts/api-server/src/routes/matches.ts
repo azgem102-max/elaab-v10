@@ -1321,7 +1321,7 @@ router.post("/matches/:id/payment-reminder", requireAuth, async (req: AuthReques
     return;
   }
 
-  await Promise.allSettled(
+  const results = await Promise.allSettled(
     unpaidPlayers.map((p) =>
       sendNotification(
         p.userId,
@@ -1333,7 +1333,8 @@ router.post("/matches/:id/payment-reminder", requireAuth, async (req: AuthReques
     )
   );
 
-  res.json({ success: true, notified: unpaidPlayers.length });
+  const delivered = results.filter((r) => r.status === "fulfilled").length;
+  res.json({ success: true, notified: delivered, attempted: unpaidPlayers.length });
 });
 
 router.post("/matches/:id/mark-attendees-paid", requireAuth, async (req: AuthRequest, res: Response) => {
@@ -1354,6 +1355,11 @@ router.post("/matches/:id/mark-attendees-paid", requireAuth, async (req: AuthReq
     return;
   }
 
+  if (match.cost === 0) {
+    res.status(400).json({ success: false, error: "المباراة مجانية، لا توجد مدفوعات" });
+    return;
+  }
+
   const players = await db
     .select()
     .from(matchPlayersTable)
@@ -1368,14 +1374,10 @@ router.post("/matches/:id/mark-attendees-paid", requireAuth, async (req: AuthReq
     return;
   }
 
-  await Promise.all(
-    attendeeIds.map((uid) =>
-      db
-        .update(matchPlayersTable)
-        .set({ paid: true })
-        .where(and(eq(matchPlayersTable.matchId, matchId), eq(matchPlayersTable.userId, uid)))
-    )
-  );
+  await db
+    .update(matchPlayersTable)
+    .set({ paid: true })
+    .where(and(eq(matchPlayersTable.matchId, matchId), inArray(matchPlayersTable.userId, attendeeIds)));
 
   res.json({ success: true, marked: attendeeIds.length });
 });
