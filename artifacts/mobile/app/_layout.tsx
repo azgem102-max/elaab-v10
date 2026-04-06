@@ -8,6 +8,7 @@ import {
 import { Feather, Ionicons } from "@expo/vector-icons";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { router, Stack } from "expo-router";
+import { StatusBar } from "expo-status-bar";
 import * as SplashScreen from "expo-splash-screen";
 import React, { useCallback, useEffect, useRef } from "react";
 import { I18nManager, NativeModules, Platform } from "react-native";
@@ -97,6 +98,7 @@ function PushNotificationManager() {
 function RootLayoutNav() {
   return (
     <GlassBackground>
+      <StatusBar translucent backgroundColor="transparent" style="dark" />
       <PushNotificationManager />
       <Stack
         screenOptions={{

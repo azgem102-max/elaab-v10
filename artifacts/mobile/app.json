@@ -42,6 +42,10 @@
         "POST_NOTIFICATIONS"
       ],
       "googleServicesFile": "./google-services.json",
+      "navigationBar": {
+        "translucent": true,
+        "backgroundColor": "#00000000"
+      },
       "intentFilters": [
         {
           "action": "VIEW",
@@ -65,9 +69,16 @@
           "origin": "https://replit.com/"
         }
       ],
+      "./plugins/withAndroidEdgeToEdge",
       "expo-font",
       "expo-web-browser",
       "expo-notifications",
+      [
+        "expo-status-bar",
+        {
+          "style": "dark"
+        }
+      ],
       [
         "expo-location",
         {
