@@ -1,0 +1,1064 @@
+import { useApp, RatingType, reliabilityColor, formatDate, sportLabel, MatchPlayer, AttendanceStatus, PaymentStatus } from "@/context/AppContext";
+import type { Match } from "@/context/AppContext";
+import { api } from "@/services/api";
+import { useColors } from "@/hooks/useColors";
+import { ErrorBoundary } from "@/components/ErrorBoundary";
+import type { ErrorFallbackProps } from "@/components/ErrorFallback";
+import { neu, BG } from "@/constants/neu";
+import { getSportTheme } from "@/constants/sportTheme";
+import { SurfaceCard } from "@/components/SurfaceCard";
+import { SportGradientButton } from "@/components/SportGradientButton";
+import { Ionicons } from "@expo/vector-icons";
+import { LinearGradient } from "expo-linear-gradient";
+import * as Haptics from "expo-haptics";
+import { router, useLocalSearchParams } from "expo-router";
+import React, { useEffect, useRef, useState } from "react";
+import {
+  ActivityIndicator,
+  Alert,
+  Animated,
+  DimensionValue,
+  Easing,
+  Platform,
+  Pressable,
+  Share,
+  StyleSheet,
+  Text,
+  View,
+  Dimensions,
+} from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+
+const RATING_OPTIONS: {
+  key: RatingType;
+  label: string;
+  desc: string;
+  emoji: string;
+  icon: "color-palette-outline" | "shield-outline" | "flash-outline";
+  color: string;
+}[] = [
+  { key: "artist", label: "الفنان", desc: "ماهر ومبدع في اللعب", emoji: "🎨", icon: "color-palette-outline", color: "#7B1FA2" },
+  { key: "rock", label: "الصخرة", desc: "موثوق ومثابر دائماً", emoji: "🗿", icon: "shield-outline", color: "#1565C0" },
+  { key: "bolt", label: "البرق", desc: "سريع وقوي الأداء", emoji: "⚡", icon: "flash-outline", color: "#F57F17" },
+];
+
+interface ConfettiDotStyle {
+  backgroundColor: string;
+  width: number;
+  height: number;
+  borderRadius: number;
+  position: "absolute";
+  left: DimensionValue;
+  bottom: DimensionValue;
+}
+
+function ConfettiDot({ anim, dotStyle }: { anim: Animated.Value; dotStyle: ConfettiDotStyle }) {
+  const translateY = anim.interpolate({ inputRange: [0, 1], outputRange: [0, -220] });
+  const translateX = anim.interpolate({ inputRange: [0, 1], outputRange: [0, (Math.random() - 0.5) * 240] });
+  const opacity = anim.interpolate({ inputRange: [0, 0.7, 1], outputRange: [1, 1, 0] });
+  const scale = anim.interpolate({ inputRange: [0, 0.2, 1], outputRange: [0, 1, 0.6] });
+  return (
+    <Animated.View
+      style={[
+        dotStyle,
+        { opacity, transform: [{ translateY }, { translateX }, { scale }] },
+      ]}
+    />
+  );
+}
+
+const SCREEN_WIDTH = Dimensions.get("window").width;
+
+function PlayerRatingFallback({ resetError }: ErrorFallbackProps) {
+  const colors = useColors();
+  return (
+    <View style={{ flex: 1, alignItems: "center", justifyContent: "center", gap: 12, padding: 32 }}>
+      <Ionicons name="people-outline" size={44} color={colors.mutedForeground} />
+      <Text style={{ fontFamily: "Cairo_700Bold", fontSize: 16, color: colors.onSurface, textAlign: "center" }}>
+        تعذّر تحميل قائمة اللاعبين
+      </Text>
+      <Text style={{ fontFamily: "Cairo_400Regular", fontSize: 13, color: colors.mutedForeground, textAlign: "center" }}>
+        حدث خطأ أثناء عرض بيانات اللاعبين
+      </Text>
+      <Pressable
+        onPress={resetError}
+        style={{ paddingHorizontal: 20, paddingVertical: 10, borderRadius: 20, backgroundColor: colors.primary + "18" }}
+      >
+        <Text style={{ fontFamily: "Cairo_600SemiBold", fontSize: 14, color: colors.primary }}>إعادة المحاولة</Text>
+      </Pressable>
+    </View>
+  );
+}
+
+export default function PostMatchRatingScreen() {
+  const colors = useColors();
+  const insets = useSafeAreaInsets();
+  const { id } = useLocalSearchParams<{ id: string }>();
+  const { matches, user, submitRatings } = useApp();
+  const topPad = Platform.OS === "web" ? 67 : insets.top;
+  const botPad = Platform.OS === "web" ? 34 : insets.bottom;
+
+  const contextMatch = matches.find((m) => m.id === id);
+  const [apiMatch, setApiMatch] = useState<Match | null>(null);
+  const [loadingMatch, setLoadingMatch] = useState(!!id);
+  const [fetchError, setFetchError] = useState(false);
+  const [ratings, setRatings] = useState<Record<string, RatingType | null>>({});
+  const [currentIndex, setCurrentIndex] = useState(0);
+  const [submitted, setSubmitted] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+
+  const confettiAnim = useRef(new Animated.Value(0)).current;
+  const successScale = useRef(new Animated.Value(0)).current;
+  const successOpacity = useRef(new Animated.Value(0)).current;
+  const slideAnim = useRef(new Animated.Value(0)).current;
+  const cardOpacity = useRef(new Animated.Value(1)).current;
+
+  useEffect(() => {
+    if (!id) {
+      setLoadingMatch(false);
+      return;
+    }
+    setLoadingMatch(true);
+    setFetchError(false);
+    api.getMatch(id).then((res) => {
+      const m = res.match;
+      const players: MatchPlayer[] = (m.players ?? []).map((p) => ({
+        id: p.id,
+        nickname: p.nickname,
+        sports: [],
+        sportProfiles: {},
+        matchesPlayed: p.matchesPlayed ?? 0,
+        reliability: p.reliability,
+        badges: p.badges ?? [],
+        rating: { artist: 0, rock: 0, bolt: 0 },
+        attendance: p.attendance as AttendanceStatus,
+        paymentStatus: p.paymentStatus as PaymentStatus,
+        position: p.position,
+      }));
+      setApiMatch({
+        id: m.id,
+        title: m.title,
+        sport: m.sport as Match["sport"],
+        date: new Date(m.date),
+        time: m.time,
+        venue: m.venue,
+        location: m.location,
+        maxPlayers: m.maxPlayers,
+        cost: m.cost,
+        isPublic: m.isPublic,
+        organizerId: m.organizerId,
+        organizerName: m.organizerName,
+        organizerReliability: m.organizerReliability,
+        players,
+        status: m.status as Match["status"],
+        joinedByCurrentUser: m.joinedByCurrentUser ?? contextMatch?.joinedByCurrentUser ?? false,
+        sessionType: m.sessionType,
+        matchFormat: m.matchFormat,
+        description: m.description,
+        invitedGroupId: m.invitedGroupId,
+      });
+    }).catch(() => {
+      if (!contextMatch) setFetchError(true);
+    }).finally(() => setLoadingMatch(false));
+  }, [id]);
+
+  const match = apiMatch ?? contextMatch;
+
+  if (loadingMatch && !match) {
+    return (
+      <View style={{ flex: 1, alignItems: "center", justifyContent: "center", backgroundColor: "transparent" }}>
+        <ActivityIndicator size="large" color={colors.primary} />
+      </View>
+    );
+  }
+
+  if (fetchError || !match) {
+    return (
+      <View style={{ flex: 1, alignItems: "center", justifyContent: "center", gap: 16, paddingHorizontal: 32, backgroundColor: "transparent" }}>
+        <Ionicons name="wifi-outline" size={48} color={colors.mutedForeground} />
+        <Text style={{ color: colors.onSurface, fontFamily: "Cairo_700Bold", fontSize: 16, textAlign: "center" }}>
+          تعذّر تحميل بيانات المباراة
+        </Text>
+        <Pressable
+          onPress={() => router.back()}
+          style={{ backgroundColor: colors.primary, paddingHorizontal: 24, paddingVertical: 12, borderRadius: 24 }}
+        >
+          <Text style={{ color: "#fff", fontFamily: "Cairo_700Bold", fontSize: 14 }}>العودة</Text>
+        </Pressable>
+      </View>
+    );
+  }
+
+  const sportTheme = getSportTheme(match.sport);
+  const currentUserId = user?.id ?? "";
+  const isFreeMatch = match.cost === 0;
+  const otherPlayers = match.players.filter(
+    (p) => p.id !== currentUserId && p.attendance === "present" && (isFreeMatch || p.paymentStatus === "paid")
+  );
+  const hasAttendanceRecorded = match.players.some((p) => p.attendance !== "pending" || p.paymentStatus !== "pending");
+
+  const totalPlayers = otherPlayers.length;
+  const ratedCount = Object.values(ratings).filter(Boolean).length;
+  const hasAnyRating = ratedCount > 0;
+
+  const CONFETTI_COLORS = ["#7B1FA2", "#1565C0", "#F57F17", "#2E7D32", "#C62828", "#0288D1"];
+  const CONFETTI_DOTS: { id: number; dotStyle: ConfettiDotStyle }[] = Array.from({ length: 22 }, (_, i) => {
+    const size = 8 + (i % 4) * 3;
+    return {
+      id: i,
+      dotStyle: {
+        backgroundColor: CONFETTI_COLORS[i % CONFETTI_COLORS.length],
+        width: size,
+        height: size,
+        borderRadius: size / 2,
+        position: "absolute" as const,
+        left: `${3 + (i * 4.5) % 94}%` as DimensionValue,
+        bottom: "35%" as DimensionValue,
+      },
+    };
+  });
+
+  function handleRate(playerId: string, type: RatingType) {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+    setRatings((prev) => ({ ...prev, [playerId]: prev[playerId] === type ? null : type }));
+  }
+
+  function animateToNext(nextIndex: number) {
+    Animated.parallel([
+      Animated.timing(slideAnim, {
+        toValue: -SCREEN_WIDTH,
+        duration: 250,
+        easing: Easing.out(Easing.cubic),
+        useNativeDriver: true,
+      }),
+      Animated.timing(cardOpacity, {
+        toValue: 0,
+        duration: 200,
+        useNativeDriver: true,
+      }),
+    ]).start(() => {
+      setCurrentIndex(nextIndex);
+      slideAnim.setValue(SCREEN_WIDTH * 0.3);
+      Animated.parallel([
+        Animated.timing(slideAnim, {
+          toValue: 0,
+          duration: 250,
+          easing: Easing.out(Easing.cubic),
+          useNativeDriver: true,
+        }),
+        Animated.timing(cardOpacity, {
+          toValue: 1,
+          duration: 250,
+          useNativeDriver: true,
+        }),
+      ]).start();
+    });
+  }
+
+  function handleNext() {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    if (currentIndex < totalPlayers - 1) {
+      animateToNext(currentIndex + 1);
+    }
+  }
+
+  function handlePrev() {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    if (currentIndex > 0) {
+      const idx = currentIndex - 1;
+      Animated.parallel([
+        Animated.timing(slideAnim, {
+          toValue: SCREEN_WIDTH,
+          duration: 250,
+          easing: Easing.out(Easing.cubic),
+          useNativeDriver: true,
+        }),
+        Animated.timing(cardOpacity, {
+          toValue: 0,
+          duration: 200,
+          useNativeDriver: true,
+        }),
+      ]).start(() => {
+        setCurrentIndex(idx);
+        slideAnim.setValue(-SCREEN_WIDTH * 0.3);
+        Animated.parallel([
+          Animated.timing(slideAnim, {
+            toValue: 0,
+            duration: 250,
+            easing: Easing.out(Easing.cubic),
+            useNativeDriver: true,
+          }),
+          Animated.timing(cardOpacity, {
+            toValue: 1,
+            duration: 250,
+            useNativeDriver: true,
+          }),
+        ]).start();
+      });
+    }
+  }
+
+  async function handleSubmit() {
+    if (!match || !hasAnyRating) return;
+    setSubmitting(true);
+    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+
+    const batchRatings: Record<string, RatingType> = {};
+    for (const [playerId, ratingType] of Object.entries(ratings)) {
+      if (ratingType) batchRatings[playerId] = ratingType;
+    }
+
+    try {
+      await submitRatings(match.id, batchRatings);
+    } catch (err) {
+      setSubmitting(false);
+      const msg = err instanceof Error ? err.message : "تعذّر إرسال التقييمات، يرجى المحاولة مجدداً";
+      Alert.alert("خطأ", msg);
+      return;
+    }
+
+    setSubmitted(true);
+    setSubmitting(false);
+
+    Animated.parallel([
+      Animated.spring(successScale, { toValue: 1, tension: 60, friction: 7, useNativeDriver: true }),
+      Animated.timing(successOpacity, { toValue: 1, duration: 300, useNativeDriver: true }),
+      Animated.timing(confettiAnim, { toValue: 1, duration: 1400, easing: Easing.out(Easing.cubic), useNativeDriver: true }),
+    ]).start();
+  }
+
+  async function handleShare() {
+    if (!match) return;
+    const ratedSummary = otherPlayers
+      .filter((p) => ratings[p.id])
+      .map((p) => {
+        const opt = RATING_OPTIONS.find((o) => o.key === ratings[p.id]);
+        return `${opt?.emoji} ${p.nickname} — ${opt?.label}`;
+      })
+      .join("\n");
+    const text = `🏆 نتيجة مباراة "${match.title}"\n\nتقييماتي للاعبين:\n${ratedSummary}\n\n#العب`;
+    try {
+      await Share.share({ message: text });
+    } catch {}
+  }
+
+  if (submitted) {
+    const ratedPlayers = otherPlayers.filter((p) => ratings[p.id]);
+    return (
+      <View style={[styles.successScreen, { backgroundColor: "transparent" }]}>
+        {CONFETTI_DOTS.map((dot) => (
+          <ConfettiDot key={dot.id} anim={confettiAnim} dotStyle={dot.dotStyle} />
+        ))}
+
+        <Animated.View style={{ alignItems: "center", width: "100%", paddingHorizontal: 24, gap: 16, transform: [{ scale: successScale }], opacity: successOpacity }}>
+          <View style={[styles.successIconOuter, neu.raised, { backgroundColor: BG }]}>
+            <LinearGradient
+              colors={[sportTheme.cardGradientStart, sportTheme.cardGradientEnd]}
+              style={styles.successIconGradient}
+            >
+              <Ionicons name="checkmark-circle" size={52} color="#fff" />
+            </LinearGradient>
+          </View>
+          <Text style={[styles.successTitle, { color: colors.onSurface }]}>شكراً على تقييمك!</Text>
+          <Text style={[styles.successSub, { color: colors.mutedForeground }]}>
+            يساعد تقييمك في بناء{"\n"}مجتمع رياضي موثوق
+          </Text>
+
+          {ratedPlayers.length > 0 && (
+            <View style={[styles.ratedSummaryBox, neu.inset, { backgroundColor: BG, width: "100%" }]}>
+              <Text style={[styles.ratedSummaryTitle, { color: colors.onSurface }]}>
+                ملخص التقييمات ({ratedPlayers.length} لاعب)
+              </Text>
+              {ratedPlayers.map((p) => {
+                const opt = RATING_OPTIONS.find((o) => o.key === ratings[p.id]);
+                if (!opt) return null;
+                return (
+                  <View key={p.id} style={styles.ratedRow}>
+                    <View style={[styles.ratedBadge, { backgroundColor: opt.color + "18" }]}>
+                      <Text style={styles.ratedBadgeEmoji}>{opt.emoji}</Text>
+                      <Text style={[styles.ratedBadgeLabel, { color: opt.color }]}>{opt.label}</Text>
+                    </View>
+                    <Text style={[styles.ratedName, { color: colors.onSurface }]}>{p.nickname}</Text>
+                  </View>
+                );
+              })}
+            </View>
+          )}
+
+          <View style={{ flexDirection: "row", gap: 10, width: "100%" }}>
+            <Pressable
+              onPress={handleShare}
+              style={[styles.actionBtn, { backgroundColor: sportTheme.primaryContainer, flex: 1 }]}
+            >
+              <Ionicons name="share-social-outline" size={18} color={sportTheme.primary} />
+              <Text style={[styles.actionBtnText, { color: sportTheme.primary }]}>شارك النتيجة</Text>
+            </Pressable>
+            <Pressable
+              onPress={() => router.back()}
+              style={[styles.actionBtn, neu.raisedSm, { backgroundColor: BG, flex: 1 }]}
+            >
+              <Ionicons name="arrow-back-outline" size={18} color={colors.onSurface} />
+              <Text style={[styles.actionBtnText, { color: colors.onSurface }]}>العودة للمباراة</Text>
+            </Pressable>
+          </View>
+        </Animated.View>
+      </View>
+    );
+  }
+
+  const formattedDate = formatDate(match.date);
+  const currentPlayer = otherPlayers[currentIndex] ?? null;
+
+  return (
+    <View style={[styles.container, { backgroundColor: "transparent" }]}>
+      <LinearGradient
+        colors={[sportTheme.cardGradientStart, sportTheme.cardGradientEnd + "CC"]}
+        style={[styles.headerGradient, { paddingTop: topPad + 6 }]}
+      >
+        <View style={styles.headerRow}>
+          <Pressable onPress={() => router.back()} style={[styles.backBtn, { backgroundColor: "rgba(255,255,255,0.25)" }]}>
+            <Ionicons name="chevron-forward" size={22} color="#fff" />
+          </Pressable>
+          <Text style={styles.headerTitle}>تقييم اللاعبين</Text>
+          <View style={{ width: 40 }} />
+        </View>
+
+        <View style={styles.matchSummary}>
+          <Text style={styles.matchSummaryTitle}>{match.title}</Text>
+          <View style={styles.matchSummaryDetails}>
+            <View style={styles.matchSummaryItem}>
+              <Ionicons name="calendar-outline" size={13} color="rgba(255,255,255,0.85)" />
+              <Text style={styles.matchSummaryText}>{formattedDate}</Text>
+            </View>
+            <Text style={styles.matchSummaryDot}>·</Text>
+            <View style={styles.matchSummaryItem}>
+              <Ionicons name="location-outline" size={13} color="rgba(255,255,255,0.85)" />
+              <Text style={styles.matchSummaryText}>{match.venue}</Text>
+            </View>
+            <Text style={styles.matchSummaryDot}>·</Text>
+            <View style={styles.matchSummaryItem}>
+              <Ionicons name="football-outline" size={13} color="rgba(255,255,255,0.85)" />
+              <Text style={styles.matchSummaryText}>{sportLabel(match.sport)}</Text>
+            </View>
+          </View>
+        </View>
+      </LinearGradient>
+
+      <ErrorBoundary FallbackComponent={PlayerRatingFallback}>
+      <View style={[styles.contentArea, { paddingBottom: botPad + 110 }]}>
+        {otherPlayers.length === 0 ? (
+          <View style={[styles.noPlayers, neu.inset, { backgroundColor: BG }]}>
+            <Ionicons name="people-outline" size={44} color={colors.mutedForeground} />
+            <Text style={[styles.noPlayersText, { color: colors.mutedForeground }]}>
+              {hasAttendanceRecorded
+                ? isFreeMatch
+                  ? "لا يوجد لاعبون حضروا المباراة لتقييمهم"
+                  : "لا يوجد لاعبون حضروا ودفعوا رسوم المباراة لتقييمهم"
+                : "لم يُسجَّل حضور اللاعبين بعد"}
+            </Text>
+          </View>
+        ) : (
+          <>
+            <View style={styles.progressArea}>
+              <View style={styles.progressHeader}>
+                <Text style={[styles.progressCount, { color: sportTheme.primary }]}>
+                  لاعب {currentIndex + 1} من {totalPlayers}
+                </Text>
+                <Text style={[styles.progressRatedCount, { color: colors.mutedForeground }]}>
+                  تم تقييم {ratedCount}
+                </Text>
+              </View>
+              {totalPlayers <= 7 && (
+                <View style={[styles.progressTrack, { backgroundColor: sportTheme.primaryContainer }]}>
+                  {Array.from({ length: totalPlayers }).map((_, i) => {
+                    const isRated = !!ratings[otherPlayers[i]?.id];
+                    const isCurrent = i === currentIndex;
+                    return (
+                      <Pressable
+                        key={i}
+                        onPress={() => {
+                          if (i !== currentIndex) {
+                            if (i > currentIndex) {
+                              animateToNext(i);
+                            } else {
+                              const idx = i;
+                              Animated.timing(cardOpacity, { toValue: 0, duration: 150, useNativeDriver: true }).start(() => {
+                                setCurrentIndex(idx);
+                                cardOpacity.setValue(0);
+                                Animated.timing(cardOpacity, { toValue: 1, duration: 200, useNativeDriver: true }).start();
+                              });
+                            }
+                          }
+                        }}
+                        style={[
+                          styles.progressDot,
+                          {
+                            backgroundColor: isCurrent
+                              ? sportTheme.primary
+                              : isRated
+                              ? sportTheme.primary + "60"
+                              : colors.border,
+                            transform: [{ scale: isCurrent ? 1.3 : 1 }],
+                          },
+                        ]}
+                      />
+                    );
+                  })}
+                </View>
+              )}
+            </View>
+
+            {currentPlayer && (
+              <Animated.View
+                style={[
+                  styles.playerCardWrap,
+                  { transform: [{ translateX: slideAnim }], opacity: cardOpacity },
+                ]}
+              >
+                <PlayerRatingCard
+                  player={currentPlayer}
+                  match={match}
+                  sportTheme={sportTheme}
+                  colors={colors}
+                  selected={ratings[currentPlayer.id] ?? null}
+                  onRate={(type) => handleRate(currentPlayer.id, type)}
+                />
+              </Animated.View>
+            )}
+
+            <View style={styles.navButtons}>
+              <Pressable
+                onPress={handlePrev}
+                disabled={currentIndex === 0}
+                style={[
+                  styles.navBtn,
+                  neu.raisedSm,
+                  { backgroundColor: BG, opacity: currentIndex === 0 ? 0.3 : 1 },
+                ]}
+              >
+                <Ionicons name="chevron-forward" size={22} color={colors.onSurface} />
+                <Text style={[styles.navBtnText, { color: colors.onSurface }]}>السابق</Text>
+              </Pressable>
+
+              {currentIndex < totalPlayers - 1 ? (
+                <Pressable
+                  onPress={handleNext}
+                  style={[
+                    styles.navBtn,
+                    { backgroundColor: sportTheme.primary },
+                  ]}
+                >
+                  <Text style={[styles.navBtnText, { color: "#fff" }]}>التالي</Text>
+                  <Ionicons name="chevron-back" size={22} color="#fff" />
+                </Pressable>
+              ) : (
+                <View style={{ flex: 1 }} />
+              )}
+            </View>
+          </>
+        )}
+      </View>
+      </ErrorBoundary>
+
+      <View style={[styles.footer, { paddingBottom: botPad + 12, backgroundColor: BG }]}>
+        <SportGradientButton
+          label={`إرسال التقييمات${ratedCount > 0 ? ` (${ratedCount})` : ""}`}
+          gradientStart={sportTheme.cardGradientStart}
+          gradientEnd={sportTheme.cardGradientEnd}
+          onPress={handleSubmit}
+          disabled={!hasAnyRating}
+          loading={submitting}
+          style={{ flex: 1 }}
+        />
+        <Pressable
+          style={[styles.skipBtn, neu.raisedSm, { backgroundColor: BG }]}
+          onPress={() => router.back()}
+        >
+          <Text style={[styles.skipText, { color: colors.mutedForeground }]}>تخطي التقييم</Text>
+        </Pressable>
+      </View>
+    </View>
+  );
+}
+
+type ColorsType = ReturnType<typeof useColors>;
+
+function PlayerRatingCard({
+  player,
+  match,
+  sportTheme,
+  colors,
+  selected,
+  onRate,
+}: {
+  player: MatchPlayer;
+  match: Match;
+  sportTheme: ReturnType<typeof getSportTheme>;
+  colors: ColorsType;
+  selected: RatingType | null;
+  onRate: (type: RatingType) => void;
+}) {
+  const relColor = reliabilityColor(player.reliability, colors);
+  const selectedOpt = selected ? RATING_OPTIONS.find((o) => o.key === selected) ?? null : null;
+  const position = player.position || (player.sportProfiles[match.sport]?.position ?? "لاعب");
+
+  return (
+    <SurfaceCard elevated style={styles.playerCard}>
+      <View style={styles.playerHeader}>
+        <View style={styles.playerInfo}>
+          <Text style={[styles.playerName, { color: colors.onSurface }]}>{player.nickname}</Text>
+          <View style={styles.playerMeta}>
+            <View style={[styles.positionBadge, { backgroundColor: sportTheme.pillBackground }]}>
+              <Text style={[styles.positionText, { color: sportTheme.pillForeground }]}>{position}</Text>
+            </View>
+            <View style={[styles.relBadge, { backgroundColor: relColor + "18" }]}>
+              <Text style={[styles.relText, { color: relColor }]}>
+                {player.reliability !== null ? `${player.reliability}% موثوقية` : "لاعب جديد"}
+              </Text>
+            </View>
+          </View>
+          {player.badges.length > 0 && (
+            <View style={styles.badgesRow}>
+              {player.badges.map((badge) => {
+                const opt = RATING_OPTIONS.find((r) => r.key === badge);
+                if (!opt) return null;
+                return (
+                  <View key={badge} style={[styles.badgeChip, neu.insetSm, { backgroundColor: BG }]}>
+                    <Text style={styles.badgeEmoji}>{opt.emoji}</Text>
+                    <Text style={[styles.badgeChipText, { color: opt.color }]}>{opt.label}</Text>
+                  </View>
+                );
+              })}
+            </View>
+          )}
+        </View>
+
+        <View style={[styles.playerAvatar, { backgroundColor: sportTheme.primaryContainer }]}>
+          <Text style={[styles.playerInitial, { color: sportTheme.primary }]}>
+            {player.nickname.charAt(0)}
+          </Text>
+        </View>
+      </View>
+
+      {selectedOpt && (
+        <View style={[styles.selectedBanner, { backgroundColor: selectedOpt.color + "18" }]}>
+          <Text style={styles.selectedBannerEmoji}>{selectedOpt.emoji}</Text>
+          <Text style={[styles.selectedBannerText, { color: selectedOpt.color }]}>
+            تم اختيار "{selectedOpt.label}"
+          </Text>
+        </View>
+      )}
+
+      <View style={styles.ratingOptions}>
+        {RATING_OPTIONS.map((opt) => {
+          const isSelected = selected === opt.key;
+          return (
+            <Pressable
+              key={opt.key}
+              style={[
+                styles.ratingCard,
+                isSelected ? neu.inset : neu.raisedSm,
+                { backgroundColor: BG },
+                isSelected && { backgroundColor: opt.color + "10" },
+              ]}
+              onPress={() => onRate(opt.key)}
+              android_ripple={{ color: opt.color + "20" }}
+            >
+              <View
+                style={[
+                  styles.ratingEmojiWrap,
+                  { backgroundColor: isSelected ? opt.color + "20" : opt.color + "0D", borderRadius: 14 },
+                ]}
+              >
+                <Text style={styles.ratingEmoji}>{opt.emoji}</Text>
+              </View>
+              <Text style={[styles.ratingLabel, { color: isSelected ? opt.color : colors.onSurfaceVariant }]}>
+                {opt.label}
+              </Text>
+              <Text
+                style={[styles.ratingDesc, { color: isSelected ? opt.color + "BB" : colors.mutedForeground }]}
+                numberOfLines={2}
+              >
+                {opt.desc}
+              </Text>
+              {isSelected && (
+                <View style={[styles.checkMark, { backgroundColor: opt.color }]}>
+                  <Ionicons name="checkmark" size={10} color="#fff" />
+                </View>
+              )}
+            </Pressable>
+          );
+        })}
+      </View>
+    </SurfaceCard>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: { flex: 1 },
+
+  headerGradient: {
+    paddingHorizontal: 16,
+    paddingBottom: 20,
+  },
+  headerRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    marginBottom: 14,
+  },
+  headerTitle: {
+    fontSize: 18,
+    fontFamily: "Cairo_700Bold",
+    color: "#fff",
+  },
+  backBtn: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+
+  matchSummary: {
+    gap: 8,
+  },
+  matchSummaryTitle: {
+    fontSize: 20,
+    fontFamily: "Cairo_700Bold",
+    color: "#fff",
+    textAlign: "right",
+  },
+  matchSummaryDetails: {
+    flexDirection: "row",
+    alignItems: "center",
+    flexWrap: "wrap",
+    gap: 4,
+    justifyContent: "flex-end",
+  },
+  matchSummaryItem: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 3,
+  },
+  matchSummaryText: {
+    fontSize: 12,
+    fontFamily: "Cairo_400Regular",
+    color: "rgba(255,255,255,0.9)",
+  },
+  matchSummaryDot: {
+    color: "rgba(255,255,255,0.6)",
+    fontSize: 14,
+  },
+
+  contentArea: {
+    flex: 1,
+    paddingHorizontal: 16,
+    paddingTop: 16,
+    gap: 12,
+    overflow: "hidden",
+  },
+
+  progressArea: {
+    gap: 8,
+  },
+  progressHeader: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+  },
+  progressCount: {
+    fontSize: 14,
+    fontFamily: "Cairo_700Bold",
+  },
+  progressRatedCount: {
+    fontSize: 12,
+    fontFamily: "Cairo_400Regular",
+  },
+  progressTrack: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+    height: 20,
+    paddingHorizontal: 4,
+    borderRadius: 10,
+  },
+  progressDot: {
+    width: 10,
+    height: 10,
+    borderRadius: 5,
+    flex: 1,
+    maxWidth: 28,
+  },
+
+  noPlayers: {
+    borderRadius: 18,
+    padding: 30,
+    alignItems: "center",
+    gap: 12,
+    marginTop: 20,
+  },
+  noPlayersText: {
+    fontSize: 14,
+    fontFamily: "Cairo_400Regular",
+    textAlign: "center",
+  },
+
+  playerCardWrap: {
+    flex: 1,
+  },
+  playerCard: {
+    borderRadius: 20,
+    padding: 14,
+    gap: 14,
+    backgroundColor: "#fff",
+    flex: 1,
+  },
+  playerHeader: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    justifyContent: "space-between",
+  },
+  playerInfo: {
+    flex: 1,
+    alignItems: "flex-end",
+    gap: 6,
+    marginLeft: 12,
+  },
+  playerName: {
+    fontSize: 18,
+    fontFamily: "Cairo_700Bold",
+    textAlign: "right",
+  },
+  playerMeta: {
+    flexDirection: "row",
+    gap: 6,
+    flexWrap: "wrap",
+    justifyContent: "flex-end",
+  },
+  positionBadge: {
+    paddingHorizontal: 10,
+    paddingVertical: 3,
+    borderRadius: 50,
+  },
+  positionText: {
+    fontSize: 11,
+    fontFamily: "Cairo_700Bold",
+  },
+  relBadge: {
+    paddingHorizontal: 10,
+    paddingVertical: 3,
+    borderRadius: 50,
+  },
+  relText: {
+    fontSize: 11,
+    fontFamily: "Cairo_700Bold",
+  },
+  badgesRow: {
+    flexDirection: "row",
+    gap: 4,
+    flexWrap: "wrap",
+    justifyContent: "flex-end",
+  },
+  badgeChip: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 3,
+    paddingHorizontal: 7,
+    paddingVertical: 3,
+    borderRadius: 8,
+  },
+  badgeEmoji: {
+    fontSize: 10,
+  },
+  badgeChipText: {
+    fontSize: 10,
+    fontFamily: "Cairo_700Bold",
+  },
+  playerAvatar: {
+    width: 60,
+    height: 60,
+    borderRadius: 30,
+    alignItems: "center",
+    justifyContent: "center",
+    flexShrink: 0,
+  },
+  playerInitial: {
+    fontSize: 26,
+    fontFamily: "Cairo_700Bold",
+  },
+
+  selectedBanner: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 6,
+    borderRadius: 10,
+    paddingVertical: 7,
+    paddingHorizontal: 12,
+  },
+  selectedBannerEmoji: {
+    fontSize: 14,
+  },
+  selectedBannerText: {
+    fontSize: 12,
+    fontFamily: "Cairo_700Bold",
+  },
+
+  ratingOptions: {
+    flexDirection: "row",
+    gap: 8,
+  },
+  ratingCard: {
+    flex: 1,
+    borderRadius: 16,
+    padding: 10,
+    alignItems: "center",
+    gap: 6,
+    position: "relative",
+  },
+  ratingEmojiWrap: {
+    width: 52,
+    height: 52,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  ratingEmoji: {
+    fontSize: 26,
+  },
+  ratingLabel: {
+    fontSize: 13,
+    fontFamily: "Cairo_700Bold",
+  },
+  ratingDesc: {
+    fontSize: 10,
+    fontFamily: "Cairo_400Regular",
+    textAlign: "center",
+    lineHeight: 14,
+  },
+  checkMark: {
+    position: "absolute",
+    top: 6,
+    left: 6,
+    width: 16,
+    height: 16,
+    borderRadius: 8,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+
+  navButtons: {
+    flexDirection: "row",
+    gap: 10,
+    justifyContent: "space-between",
+  },
+  navBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+    paddingHorizontal: 18,
+    paddingVertical: 11,
+    borderRadius: 50,
+  },
+  navBtnText: {
+    fontSize: 14,
+    fontFamily: "Cairo_700Bold",
+  },
+
+  footer: {
+    paddingHorizontal: 16,
+    gap: 10,
+    paddingTop: 12,
+  },
+  skipBtn: {
+    paddingVertical: 12,
+    borderRadius: 50,
+    alignItems: "center",
+  },
+  skipText: {
+    fontSize: 14,
+    fontFamily: "Cairo_400Regular",
+  },
+
+  successScreen: {
+    flex: 1,
+    alignItems: "center",
+    justifyContent: "center",
+    overflow: "hidden",
+    paddingHorizontal: 0,
+  },
+  successIconOuter: {
+    width: 100,
+    height: 100,
+    borderRadius: 50,
+    overflow: "hidden",
+  },
+  successIconGradient: {
+    flex: 1,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  successTitle: {
+    fontSize: 26,
+    fontFamily: "Cairo_700Bold",
+    marginTop: 8,
+  },
+  successSub: {
+    fontSize: 15,
+    fontFamily: "Cairo_400Regular",
+    textAlign: "center",
+    lineHeight: 24,
+  },
+
+  ratedSummaryBox: {
+    borderRadius: 18,
+    padding: 14,
+    gap: 8,
+  },
+  ratedSummaryTitle: {
+    fontSize: 13,
+    fontFamily: "Cairo_700Bold",
+    textAlign: "right",
+    marginBottom: 4,
+  },
+  ratedRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 8,
+  },
+  ratedName: {
+    fontSize: 14,
+    fontFamily: "Cairo_700Bold",
+    textAlign: "right",
+    flex: 1,
+  },
+  ratedBadge: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 50,
+  },
+  ratedBadgeEmoji: {
+    fontSize: 13,
+  },
+  ratedBadgeLabel: {
+    fontSize: 12,
+    fontFamily: "Cairo_700Bold",
+  },
+
+  actionBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 6,
+    paddingVertical: 13,
+    borderRadius: 50,
+  },
+  actionBtnText: {
+    fontSize: 14,
+    fontFamily: "Cairo_700Bold",
+  },
+});
