@@ -149,6 +149,11 @@ export default function ExploreScreen() {
   const { matches: localMatches, joinMatch, refreshMatches, user } = useApp();
   const [search, setSearch] = useState("");
   const [sportFilter, setSportFilter] = useState<Sport>("all");
+  const fadeAnim = useRef(new Animated.Value(0)).current;
+
+  useEffect(() => {
+    Animated.timing(fadeAnim, { toValue: 1, duration: 320, useNativeDriver: true }).start();
+  }, []);
   const { setActiveSport } = useActiveSport();
 
   useEffect(() => {
@@ -452,7 +457,7 @@ export default function ExploreScreen() {
   }
 
   return (
-    <View style={[styles.container, { backgroundColor: "transparent" }]}>
+    <Animated.View style={[styles.container, { backgroundColor: "transparent", opacity: fadeAnim }]}>
       <GlassScreenHeader style={{ paddingTop: topPad + 12, paddingHorizontal: 20, gap: 10, paddingBottom: 8 }}>
         <View style={styles.headerTitleRow}>
           <View style={styles.headerActions}>
@@ -845,7 +850,7 @@ export default function ExploreScreen() {
         onClose={() => setShowFilterSheet(false)}
         previewCount={apiLoading ? null : allDisplayMatches.length}
       />
-    </View>
+    </Animated.View>
   );
 }
 

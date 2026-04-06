@@ -9,8 +9,8 @@ import { Ionicons } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
 import { router } from "expo-router";
 import { useFocusEffect } from "expo-router";
-import React, { useCallback, useState } from "react";
-import { ActivityIndicator, Alert, Dimensions, Image, Platform, Pressable, ScrollView, Share, StyleSheet, Text, View } from "react-native";
+import React, { useCallback, useEffect, useRef, useState } from "react";
+import { ActivityIndicator, Alert, Animated, Dimensions, Image, Platform, Pressable, ScrollView, Share, StyleSheet, Text, View } from "react-native";
 import Svg, { Circle, Defs, LinearGradient as SvgLinearGradient, Line, Polygon, Stop, Text as SvgText } from "react-native-svg";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -69,6 +69,62 @@ function CircularProgress({ size, strokeWidth, progress, color, bg }: {
         transform={`rotate(-90 ${cx} ${cy})`}
       />
     </Svg>
+  );
+}
+
+function ReliabilityTutorialCard() {
+  const colors = useColors();
+  const STEPS = [
+    { icon: "search-outline" as const, label: "انضم لمباراة", desc: "ابحث وسجّل نفسك في أي مباراة متاحة" },
+    { icon: "football-outline" as const, label: "العب وأكمل المباراة", desc: "احضر في الموعد وأكمل المباراة حتى النهاية" },
+    { icon: "star-outline" as const, label: "احصل على تقييم", desc: "يقيّمك زملاؤك بعد كل مباراة تكتمل" },
+  ];
+  return (
+    <View style={[styles.tutorialCard, { backgroundColor: colors.surfaceContainerLow, overflow: "hidden" }]}>
+      <LinearGradient
+        colors={[colors.primary + "14", colors.primaryContainer + "08"]}
+        start={{ x: 0, y: 0 }}
+        end={{ x: 1, y: 1 }}
+        style={StyleSheet.absoluteFill}
+      />
+      <View style={styles.tutorialHeader}>
+        <View style={[styles.tutorialIconWrap, { backgroundColor: colors.primary + "18" }]}>
+          <Ionicons name="shield-outline" size={22} color={colors.primary} />
+        </View>
+        <View style={{ flex: 1, alignItems: "flex-end", gap: 2 }}>
+          <Text style={[styles.tutorialTitle, { color: colors.onSurface }]}>مؤشر الموثوقية</Text>
+          <Text style={[styles.tutorialSubtitle, { color: colors.mutedForeground }]}>
+            يظهر مؤشرك بعد أول مباراة مكتملة
+          </Text>
+        </View>
+      </View>
+      <Text style={[styles.tutorialBody, { color: colors.onSurfaceVariant }]}>
+        مؤشر الموثوقية يعكس كيف يراك زملاؤك — هل تحضر مبارياتك؟ وهل تلتزم بمواعيدك؟ كلما التزمت أكثر، ارتفع مؤشرك وأصبحت مرجعاً موثوقاً في المجتمع.
+      </Text>
+      <View style={styles.tutorialSteps}>
+        {STEPS.map((step, i) => (
+          <View key={i} style={styles.tutorialStep}>
+            <View style={[styles.tutorialStepNumWrap, { backgroundColor: colors.primary + "20" }]}>
+              <Text style={[styles.tutorialStepNum, { color: colors.primary }]}>{i + 1}</Text>
+            </View>
+            <View style={[styles.tutorialStepIcon, { backgroundColor: colors.primary + "10" }]}>
+              <Ionicons name={step.icon} size={15} color={colors.primary} />
+            </View>
+            <View style={{ flex: 1, alignItems: "flex-end", gap: 1 }}>
+              <Text style={[styles.tutorialStepLabel, { color: colors.onSurface }]}>{step.label}</Text>
+              <Text style={[styles.tutorialStepDesc, { color: colors.mutedForeground }]}>{step.desc}</Text>
+            </View>
+          </View>
+        ))}
+      </View>
+      <Pressable
+        style={[styles.tutorialCta, { backgroundColor: colors.primary }]}
+        onPress={() => router.push("/(tabs)/explore")}
+      >
+        <Ionicons name="compass-outline" size={16} color="#fff" />
+        <Text style={styles.tutorialCtaText}>اكتشف المباريات</Text>
+      </Pressable>
+    </View>
   );
 }
 
@@ -170,6 +226,11 @@ export default function ProfileScreen() {
   const { user, logout, matches, refreshProfile, refreshMatches } = useApp();
   const [loadError, setLoadError] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
+  const fadeAnim = useRef(new Animated.Value(0)).current;
+
+  useEffect(() => {
+    Animated.timing(fadeAnim, { toValue: 1, duration: 340, useNativeDriver: true }).start();
+  }, []);
 
   useFocusEffect(
     useCallback(() => {
@@ -312,6 +373,7 @@ export default function ProfileScreen() {
   }
 
   return (
+    <Animated.View style={{ flex: 1, opacity: fadeAnim }}>
     <ScrollView
       style={[styles.container, { backgroundColor: "transparent" }]}
       contentContainerStyle={[styles.scroll, { paddingTop: topPad + 12, paddingBottom: botPad }]}
@@ -400,6 +462,8 @@ export default function ProfileScreen() {
           </Pressable>
         </View>
       </View>
+
+      {user.reliability === null && <ReliabilityTutorialCard />}
 
       <View style={[styles.statsCard, neu.raised, { backgroundColor: colors.surfaceContainerLow }]}>
         <Text style={[styles.sectionTitle, { color: colors.onSurface }]}>إحصائياتك</Text>
@@ -621,6 +685,7 @@ export default function ProfileScreen() {
       </View>
 
     </ScrollView>
+    </Animated.View>
   );
 }
 
@@ -713,4 +778,20 @@ const styles = StyleSheet.create({
   matchHistoryMeta: { fontSize: 12, fontFamily: "Cairo_400Regular", textAlign: "right" },
   matchHistoryStatus: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 50 },
   matchHistoryStatusText: { fontSize: 11, fontFamily: "Cairo_700Bold" },
+
+  tutorialCard: { borderRadius: 24, padding: 18, gap: 14 },
+  tutorialHeader: { flexDirection: "row", alignItems: "center", gap: 12 },
+  tutorialIconWrap: { width: 46, height: 46, borderRadius: 23, alignItems: "center", justifyContent: "center" },
+  tutorialTitle: { fontSize: 17, fontFamily: "Cairo_700Bold", textAlign: "right" },
+  tutorialSubtitle: { fontSize: 12, fontFamily: "Cairo_400Regular", textAlign: "right" },
+  tutorialBody: { fontSize: 13, fontFamily: "Cairo_400Regular", textAlign: "right", lineHeight: 22 },
+  tutorialSteps: { gap: 10 },
+  tutorialStep: { flexDirection: "row", alignItems: "center", gap: 10 },
+  tutorialStepNumWrap: { width: 24, height: 24, borderRadius: 12, alignItems: "center", justifyContent: "center" },
+  tutorialStepNum: { fontSize: 12, fontFamily: "Cairo_700Bold", lineHeight: 16 },
+  tutorialStepIcon: { width: 36, height: 36, borderRadius: 18, alignItems: "center", justifyContent: "center" },
+  tutorialStepLabel: { fontSize: 13, fontFamily: "Cairo_700Bold", textAlign: "right" },
+  tutorialStepDesc: { fontSize: 11, fontFamily: "Cairo_400Regular", textAlign: "right", lineHeight: 17 },
+  tutorialCta: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, paddingVertical: 12, borderRadius: 20, marginTop: 2 },
+  tutorialCtaText: { fontSize: 14, fontFamily: "Cairo_700Bold", color: "#fff" },
 });

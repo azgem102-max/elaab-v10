@@ -190,6 +190,7 @@ export default function HomeScreen() {
   const [pickerMatch, setPickerMatch] = useState<Match | null>(null);
   const [joiningLoading, setJoiningLoading] = useState(false);
 
+  const fadeAnim = useRef(new Animated.Value(0)).current;
   const scrollY = useRef(new Animated.Value(0)).current;
   const fabAnim = useRef(new Animated.Value(1)).current;
   const lastScrollY = useRef(0);
@@ -275,6 +276,10 @@ export default function HomeScreen() {
     setToast({ visible: true, message, type });
     setTimeout(() => setToast((t) => ({ ...t, visible: false })), 2500);
   }
+
+  useEffect(() => {
+    Animated.timing(fadeAnim, { toValue: 1, duration: 320, useNativeDriver: true }).start();
+  }, []);
 
   useFocusEffect(
     useCallback(() => {
@@ -381,7 +386,7 @@ export default function HomeScreen() {
   }, [matchesLoading, allEmpty, myMatches, suggestedMatches]);
 
   return (
-    <View style={[styles.container, { backgroundColor: "transparent" }]}>
+    <Animated.View style={[styles.container, { backgroundColor: "transparent", opacity: fadeAnim }]}>
       <Animated.View
         style={[
           styles.headerGlass,
@@ -795,7 +800,7 @@ export default function HomeScreen() {
         onClose={() => setShowFilterSheet(false)}
         showDistanceFilter={false}
       />
-    </View>
+    </Animated.View>
   );
 }
 

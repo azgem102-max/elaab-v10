@@ -15,6 +15,7 @@ import React, { useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
   Alert,
+  Animated,
   Dimensions,
   FlatList,
   Platform,
@@ -48,6 +49,11 @@ export default function GroupsScreen() {
   const [search, setSearch] = useState("");
   const [focused, setFocused] = useState(false);
   const [sportFilter, setSportFilter] = useState<"all" | SportType>("all");
+  const fadeAnim = useRef(new Animated.Value(0)).current;
+
+  useEffect(() => {
+    Animated.timing(fadeAnim, { toValue: 1, duration: 320, useNativeDriver: true }).start();
+  }, []);
   const { setActiveSport } = useActiveSport();
 
   useEffect(() => {
@@ -112,7 +118,7 @@ export default function GroupsScreen() {
   }
 
   return (
-    <View style={[styles.container, { backgroundColor: "transparent" }]}>
+    <Animated.View style={[styles.container, { backgroundColor: "transparent", opacity: fadeAnim }]}>
       <GlassScreenHeader style={{ paddingTop: topPad + 12, paddingHorizontal: 20, gap: 12, paddingBottom: 8 }}>
         <View style={styles.headerRow}>
           <Text style={[styles.title, { color: colors.onSurface }]}>المجموعات</Text>
@@ -310,7 +316,7 @@ export default function GroupsScreen() {
           <Text style={styles.toastText}>{toast.message}</Text>
         </View>
       )}
-    </View>
+    </Animated.View>
   );
 }
 

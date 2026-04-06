@@ -28,6 +28,11 @@ export default function MyMatchesScreen() {
   const [tab, setTab] = useState<"upcoming" | "past">("upcoming");
   const topPad = Platform.OS === "web" ? 67 : insets.top;
   const botPad = Platform.OS === "web" ? 84 : insets.bottom + 60;
+  const fadeAnim = useRef(new Animated.Value(0)).current;
+
+  useEffect(() => {
+    Animated.timing(fadeAnim, { toValue: 1, duration: 320, useNativeDriver: true }).start();
+  }, []);
 
   useFocusEffect(
     useCallback(() => {
@@ -62,7 +67,7 @@ export default function MyMatchesScreen() {
   }, [tab]);
 
   return (
-    <View style={[styles.container, { backgroundColor: "transparent" }]}>
+    <Animated.View style={[styles.container, { backgroundColor: "transparent", opacity: fadeAnim }]}>
       <GlassScreenHeader style={{ paddingTop: topPad + 12, paddingHorizontal: 20, gap: 14, paddingBottom: 8 }}>
         <Text style={[styles.title, { color: colors.onSurface }]}>مبارياتي</Text>
 
@@ -186,7 +191,7 @@ export default function MyMatchesScreen() {
           );
         }}
       />
-    </View>
+    </Animated.View>
   );
 }
 
