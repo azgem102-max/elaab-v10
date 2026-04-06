@@ -41,7 +41,6 @@
         "VIBRATE",
         "POST_NOTIFICATIONS"
       ],
-      "googleServicesFile": "./google-services.json",
       "navigationBar": {
         "translucent": true,
         "backgroundColor": "#00000000"
@@ -73,12 +72,6 @@
       "expo-font",
       "expo-web-browser",
       "expo-notifications",
-      [
-        "expo-status-bar",
-        {
-          "style": "dark"
-        }
-      ],
       [
         "expo-location",
         {
