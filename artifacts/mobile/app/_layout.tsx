@@ -10,17 +10,18 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { router, Stack } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import * as SplashScreen from "expo-splash-screen";
-import React, { useCallback, useEffect, useRef } from "react";
-import { I18nManager, NativeModules, Platform } from "react-native";
+import React, { useCallback, useEffect, useRef, useState } from "react";
+import { AppState, I18nManager, Linking, NativeModules, Platform, Pressable, StyleSheet, Text, View } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { KeyboardProvider } from "react-native-keyboard-controller";
-import { SafeAreaProvider } from "react-native-safe-area-context";
+import { SafeAreaProvider, useSafeAreaInsets } from "react-native-safe-area-context";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { GlassBackground } from "@/components/glass/GlassBackground";
 import { AppProvider, useApp, setQueryClientRef, setCachedPushTokenRef } from "@/context/AppContext";
 import { SportFilterProvider } from "@/context/SportFilterContext";
-import { usePushNotifications } from "@/hooks/usePushNotifications";
+import { usePushNotifications, NOTIF_PERMISSION_KEY } from "@/hooks/usePushNotifications";
 import { api } from "@/services/api";
 
 // Force Arabic RTL layout for all platforms
@@ -50,6 +51,118 @@ function navigateFromNotification(data: Record<string, unknown>) {
     router.push({ pathname: "/match-details", params: { id: relatedId } });
   }
 }
+
+function NotificationPermissionBanner() {
+  const { user } = useApp();
+  const insets = useSafeAreaInsets();
+  const [visible, setVisible] = useState(false);
+
+  useEffect(() => {
+    if (!user || Platform.OS === "web") return;
+
+    async function checkBannerVisibility() {
+      try {
+        const Notifications = await import("expo-notifications");
+        const { status } = await Notifications.getPermissionsAsync();
+        if (status !== "granted") {
+          const denied = await AsyncStorage.getItem(NOTIF_PERMISSION_KEY);
+          if (denied === "true") {
+            setVisible(true);
+          }
+        } else {
+          await AsyncStorage.removeItem(NOTIF_PERMISSION_KEY);
+          setVisible(false);
+        }
+      } catch {
+      }
+    }
+
+    checkBannerVisibility();
+
+    const subscription = AppState.addEventListener("change", (nextState) => {
+      if (nextState === "active") {
+        checkBannerVisibility();
+      }
+    });
+
+    return () => {
+      subscription.remove();
+    };
+  }, [user]);
+
+  if (!visible) return null;
+
+  return (
+    <View style={[bannerStyles.banner, { top: insets.top + 8 }]}>
+      <Pressable onPress={() => setVisible(false)} style={bannerStyles.closeBtn} hitSlop={8}>
+        <Ionicons name="close" size={16} color="#fff" />
+      </Pressable>
+      <View style={bannerStyles.content}>
+        <Ionicons name="notifications-off-outline" size={20} color="#fff" />
+        <Text style={bannerStyles.text}>الإشعارات معطّلة — فعّلها لتلقّي تنبيهات المباريات</Text>
+      </View>
+      <Pressable
+        onPress={() => {
+          setVisible(false);
+          Linking.openSettings();
+        }}
+        style={bannerStyles.actionBtn}
+      >
+        <Text style={bannerStyles.actionText}>تفعيل الإشعارات</Text>
+      </Pressable>
+    </View>
+  );
+}
+
+const bannerStyles = StyleSheet.create({
+  banner: {
+    position: "absolute",
+    left: 12,
+    right: 12,
+    zIndex: 9999,
+    backgroundColor: "#E53E3E",
+    borderRadius: 14,
+    padding: 12,
+    gap: 8,
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.2,
+    shadowRadius: 6,
+    elevation: 8,
+  },
+  content: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    justifyContent: "flex-end",
+  },
+  text: {
+    color: "#fff",
+    fontFamily: "Cairo_600SemiBold",
+    fontSize: 13,
+    flex: 1,
+    textAlign: "right",
+    lineHeight: 20,
+  },
+  closeBtn: {
+    position: "absolute",
+    top: 8,
+    left: 8,
+    zIndex: 1,
+  },
+  actionBtn: {
+    backgroundColor: "rgba(255,255,255,0.25)",
+    borderRadius: 10,
+    paddingVertical: 8,
+    paddingHorizontal: 14,
+    alignSelf: "flex-end",
+  },
+  actionText: {
+    color: "#fff",
+    fontFamily: "Cairo_700Bold",
+    fontSize: 13,
+  },
+});
 
 function PushNotificationManager() {
   const { user } = useApp();
@@ -100,6 +213,7 @@ function RootLayoutNav() {
     <GlassBackground>
       <StatusBar translucent backgroundColor="transparent" style="dark" />
       <PushNotificationManager />
+      <NotificationPermissionBanner />
       <Stack
         screenOptions={{
           headerShown: false,

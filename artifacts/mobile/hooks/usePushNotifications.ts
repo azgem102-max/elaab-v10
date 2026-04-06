@@ -1,6 +1,9 @@
 import { useEffect, useRef } from "react";
-import { Platform } from "react-native";
+import { AppState, Platform } from "react-native";
 import Constants, { ExecutionEnvironment } from "expo-constants";
+import AsyncStorage from "@react-native-async-storage/async-storage";
+
+export const NOTIF_PERMISSION_KEY = "@elab_notif_permission_denied";
 
 function isExpoGoEnvironment(): boolean {
   return (
@@ -13,10 +16,12 @@ export function usePushNotifications(isLoggedIn: boolean, registerToken: (token:
   const registered = useRef(false);
 
   useEffect(() => {
-    if (!isLoggedIn || Platform.OS === "web" || registered.current) return;
+    if (!isLoggedIn || Platform.OS === "web") return;
     if (isExpoGoEnvironment()) return;
 
     async function setupPush() {
+      if (registered.current) return;
+
       try {
         const Notifications = await import("expo-notifications");
 
@@ -38,7 +43,12 @@ export function usePushNotifications(isLoggedIn: boolean, registerToken: (token:
           finalStatus = status;
         }
 
-        if (finalStatus !== "granted") return;
+        if (finalStatus !== "granted") {
+          await AsyncStorage.setItem(NOTIF_PERMISSION_KEY, "true");
+          return;
+        }
+
+        await AsyncStorage.removeItem(NOTIF_PERMISSION_KEY);
 
         const tokenData = await Notifications.getExpoPushTokenAsync();
         const token = tokenData.data;
@@ -50,5 +60,15 @@ export function usePushNotifications(isLoggedIn: boolean, registerToken: (token:
     }
 
     setupPush();
+
+    const subscription = AppState.addEventListener("change", (nextState) => {
+      if (nextState === "active" && !registered.current) {
+        setupPush();
+      }
+    });
+
+    return () => {
+      subscription.remove();
+    };
   }, [isLoggedIn, registerToken]);
 }

@@ -6,7 +6,7 @@ import { Ionicons } from "@expo/vector-icons";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { LinearGradient } from "expo-linear-gradient";
 import * as ImagePicker from "expo-image-picker";
-import { router, useLocalSearchParams } from "expo-router";
+import { router, useLocalSearchParams, useFocusEffect } from "expo-router";
 import React, { useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
@@ -31,6 +31,7 @@ import { useApp, SkillLevel, SportType } from "@/context/AppContext";
 import { api } from "@/services/api";
 import { SportGradientButton } from "@/components/SportGradientButton";
 import { LevelPickerSheet, getLevelLabel, getLevelColor } from "@/components/LevelPickerSheet";
+import { NOTIF_PERMISSION_KEY } from "@/hooks/usePushNotifications";
 
 const NOTIF_KEY = "@elab_notif_settings";
 
@@ -107,6 +108,7 @@ export default function SettingsScreen() {
   const [soundEnabled, setSoundEnabled] = useState(true);
   const [reminderMinutes, setReminderMinutes] = useState(60);
   const [loaded, setLoaded] = useState(false);
+  const [notifPermissionStatus, setNotifPermissionStatus] = useState<string | null>(null);
   const notifDebounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const pendingNotifPatchRef = useRef<Partial<{ matchNotifs: boolean; groupNotifs: boolean; ratingNotifs: boolean }>>({});
   const [legalVisible, setLegalVisible] = useState(false);
@@ -132,6 +134,24 @@ export default function SettingsScreen() {
       if (notifDebounceRef.current) clearTimeout(notifDebounceRef.current);
     };
   }, []);
+
+  useFocusEffect(
+    React.useCallback(() => {
+      if (Platform.OS === "web") return;
+      async function checkNotifPermission() {
+        try {
+          const Notifications = await import("expo-notifications");
+          const { status } = await Notifications.getPermissionsAsync();
+          setNotifPermissionStatus(status);
+          if (status === "granted") {
+            await AsyncStorage.removeItem(NOTIF_PERMISSION_KEY);
+          }
+        } catch {
+        }
+      }
+      checkNotifPermission();
+    }, [])
+  );
 
   useEffect(() => {
     AsyncStorage.getItem(NOTIF_KEY).then(async (raw) => {
@@ -432,6 +452,29 @@ export default function SettingsScreen() {
         >
           <Text style={[styles.sectionLabel, { color: colors.mutedForeground }]}>الإشعارات</Text>
           <View style={[styles.card, neu.raised, { backgroundColor: BG }]}>
+            {Platform.OS !== "web" && notifPermissionStatus !== null && (
+              <View style={styles.settingRow}>
+                {notifPermissionStatus !== "granted" ? (
+                  <Pressable
+                    onPress={() => Linking.openSettings()}
+                    style={[styles.openSettingsBtn, { backgroundColor: colors.warning + "20" }]}
+                  >
+                    <Ionicons name="settings-outline" size={14} color={colors.warning} />
+                    <Text style={[styles.openSettingsBtnText, { color: colors.warning }]}>افتح الإعدادات</Text>
+                  </Pressable>
+                ) : (
+                  <View style={[styles.permissionBadge, { backgroundColor: colors.success ? colors.success + "20" : "#22C55E20" }]}>
+                    <Ionicons name="checkmark-circle" size={16} color="#22C55E" />
+                  </View>
+                )}
+                <View style={styles.settingText}>
+                  <Text style={[styles.settingLabel, { color: colors.onSurface }]}>صلاحية الإشعارات</Text>
+                  <Text style={[styles.settingSub, { color: notifPermissionStatus === "granted" ? "#22C55E" : colors.warning }]}>
+                    {notifPermissionStatus === "granted" ? "مفعّلة" : "غير مفعّلة — اضغط لفتح الإعدادات"}
+                  </Text>
+                </View>
+              </View>
+            )}
             {loaded && notifItems.map((item, i) => (
               <View key={item.key} style={styles.settingRow}>
                 <PillToggle
@@ -990,6 +1033,25 @@ const styles = StyleSheet.create({
     fontSize: 16,
     fontFamily: "Cairo_700Bold",
     lineHeight: 24,
+  },
+  openSettingsBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: 10,
+  },
+  openSettingsBtnText: {
+    fontSize: 12,
+    fontFamily: "Cairo_600SemiBold",
+  },
+  permissionBadge: {
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    alignItems: "center",
+    justifyContent: "center",
   },
   modalOverlay: {
     flex: 1,
