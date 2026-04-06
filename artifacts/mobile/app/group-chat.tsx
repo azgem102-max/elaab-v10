@@ -39,7 +39,7 @@ export default function GroupChatScreen() {
     groupName: string;
     sport?: string;
   }>();
-  const { user } = useApp();
+  const { user, groups } = useApp();
 
   const validSports: SportType[] = ["football", "padel", "tennis"];
   const sportKey: SportType = validSports.includes(sport as SportType) ? (sport as SportType) : "football";
@@ -48,16 +48,24 @@ export default function GroupChatScreen() {
 
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
   const [sending, setSending] = useState(false);
+  const [toast, setToast] = useState<{ visible: boolean; text: string }>({ visible: false, text: "" });
   const [inputText, setInputText] = useState("");
   const lastTimestampRef = useRef<string | null>(null);
   const flatListRef = useRef<FlatList<ChatMessage>>(null);
   const pollingRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const currentUserId = user?.id ?? "";
 
+  function showToast(text: string) {
+    setToast({ visible: true, text });
+    setTimeout(() => setToast((t) => ({ ...t, visible: false })), 2800);
+  }
+
   const loadInitial = useCallback(async () => {
     if (!groupId) return;
     setLoading(true);
+    setLoadError(false);
     try {
       const res = await api.getGroupMessages(groupId);
       if (res.messages) {
@@ -74,6 +82,7 @@ export default function GroupChatScreen() {
         setTimeout(() => flatListRef.current?.scrollToEnd({ animated: false }), 80);
       }
     } catch {
+      setLoadError(true);
     } finally {
       setLoading(false);
     }
@@ -141,10 +150,16 @@ export default function GroupChatScreen() {
         text: res.message.text,
         time: new Date(res.message.createdAt),
       };
-      setMessages((prev) => prev.map((m) => (m.id === tempId ? serverMsg : m)));
+      setMessages((prev) => {
+        const withoutTemp = prev.filter((m) => m.id !== tempId);
+        const alreadyExists = withoutTemp.some((m) => m.id === serverMsg.id);
+        if (alreadyExists) return withoutTemp;
+        return [...withoutTemp, serverMsg];
+      });
       lastTimestampRef.current = res.message.createdAt;
     } catch {
       setMessages((prev) => prev.filter((m) => m.id !== tempId));
+      showToast("فشل إرسال الرسالة، تحقق من اتصالك");
     } finally {
       setSending(false);
     }
@@ -193,6 +208,9 @@ export default function GroupChatScreen() {
     );
   }
 
+  const group = groups.find((g) => g.id === groupId);
+  const isMember = group?.isJoined ?? true;
+
   const topPad = Platform.OS === "web" ? 67 : insets.top;
   const botPad = Platform.OS === "web" ? 20 : insets.bottom;
 
@@ -229,12 +247,41 @@ export default function GroupChatScreen() {
         <View style={{ width: 40 }} />
       </LinearGradient>
 
-      {loading ? (
+      {!isMember ? (
+        <View style={styles.centered}>
+          <Ionicons name="lock-closed-outline" size={48} color={colors.mutedForeground} />
+          <Text style={[styles.emptyText, { color: colors.mutedForeground }]}>
+            أنت لست عضواً في هذه المجموعة
+          </Text>
+          <Text style={[styles.emptySubText, { color: colors.mutedForeground }]}>
+            انضم للمجموعة أولاً للوصول إلى الدردشة
+          </Text>
+          <Pressable
+            style={[styles.joinHintBtn, { backgroundColor: sportColor }]}
+            onPress={() => router.back()}
+          >
+            <Text style={styles.joinHintBtnText}>العودة للمجموعة</Text>
+          </Pressable>
+        </View>
+      ) : loading ? (
         <View style={styles.centered}>
           <ActivityIndicator size="large" color={sportColor} />
           <Text style={[styles.loadingText, { color: colors.mutedForeground }]}>
             جاري تحميل الرسائل...
           </Text>
+        </View>
+      ) : loadError ? (
+        <View style={styles.centered}>
+          <Ionicons name="cloud-offline-outline" size={48} color={colors.mutedForeground} />
+          <Text style={[styles.emptyText, { color: colors.mutedForeground }]}>
+            تعذّر تحميل الرسائل
+          </Text>
+          <Pressable
+            style={[styles.joinHintBtn, { backgroundColor: sportColor }]}
+            onPress={() => loadInitial()}
+          >
+            <Text style={styles.joinHintBtnText}>إعادة المحاولة</Text>
+          </Pressable>
         </View>
       ) : (
         <FlatList
@@ -262,58 +309,66 @@ export default function GroupChatScreen() {
         />
       )}
 
-      <View
-        style={[
-          styles.inputContainer,
-          {
-            backgroundColor: colors.surfaceContainer,
-            paddingBottom: botPad + 8,
-            borderTopColor: colors.surfaceContainerHigh,
-          },
-        ]}
-      >
-        <Pressable
+      {isMember && !loading && !loadError && (
+        <View
           style={[
-            styles.sendBtn,
+            styles.inputContainer,
             {
-              backgroundColor:
-                inputText.trim() && !sending ? sportColor : colors.surfaceContainerHigh,
+              backgroundColor: colors.surfaceContainer,
+              paddingBottom: botPad + 8,
+              borderTopColor: colors.surfaceContainerHigh,
             },
           ]}
-          onPress={handleSend}
-          disabled={!inputText.trim() || sending}
         >
-          {sending ? (
-            <ActivityIndicator size="small" color={sportColor} />
-          ) : (
-            <Ionicons
-              name="send"
-              size={20}
-              color={inputText.trim() ? "#fff" : colors.mutedForeground}
-              style={{ transform: [{ scaleX: -1 }] }}
-            />
-          )}
-        </Pressable>
-        <TextInput
-          style={[
-            styles.textInput,
-            {
-              color: colors.onSurface,
-              backgroundColor: colors.surfaceContainerHigh,
-            },
-          ]}
-          value={inputText}
-          onChangeText={setInputText}
-          placeholder="اكتب رسالة..."
-          placeholderTextColor={colors.mutedForeground}
-          textAlign="right"
-          returnKeyType="send"
-          onSubmitEditing={handleSend}
-          multiline
-          maxLength={500}
-          editable={!sending}
-        />
-      </View>
+          <Pressable
+            style={[
+              styles.sendBtn,
+              {
+                backgroundColor:
+                  inputText.trim() && !sending ? sportColor : colors.surfaceContainerHigh,
+              },
+            ]}
+            onPress={handleSend}
+            disabled={!inputText.trim() || sending}
+          >
+            {sending ? (
+              <ActivityIndicator size="small" color={sportColor} />
+            ) : (
+              <Ionicons
+                name="send"
+                size={20}
+                color={inputText.trim() ? "#fff" : colors.mutedForeground}
+                style={{ transform: [{ scaleX: -1 }] }}
+              />
+            )}
+          </Pressable>
+          <TextInput
+            style={[
+              styles.textInput,
+              {
+                color: colors.onSurface,
+                backgroundColor: colors.surfaceContainerHigh,
+              },
+            ]}
+            value={inputText}
+            onChangeText={setInputText}
+            placeholder="اكتب رسالة..."
+            placeholderTextColor={colors.mutedForeground}
+            textAlign="right"
+            returnKeyType="send"
+            onSubmitEditing={handleSend}
+            multiline
+            maxLength={500}
+            editable={!sending}
+          />
+        </View>
+      )}
+
+      {toast.visible && (
+        <View style={[styles.toastBar, { backgroundColor: colors.destructive }]} pointerEvents="none">
+          <Text style={styles.toastBarText}>{toast.text}</Text>
+        </View>
+      )}
     </KeyboardAvoidingView>
   );
 }
@@ -455,4 +510,24 @@ const styles = StyleSheet.create({
     maxHeight: 120,
     textAlignVertical: "top",
   },
+
+  joinHintBtn: {
+    marginTop: 8,
+    paddingHorizontal: 24,
+    paddingVertical: 11,
+    borderRadius: 50,
+  },
+  joinHintBtnText: { fontFamily: "Cairo_700Bold", fontSize: 14, color: "#fff" },
+
+  toastBar: {
+    position: "absolute",
+    bottom: 80,
+    left: 20,
+    right: 20,
+    borderRadius: 14,
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    alignItems: "center",
+  },
+  toastBarText: { fontFamily: "Cairo_600SemiBold", fontSize: 14, color: "#fff" },
 });
