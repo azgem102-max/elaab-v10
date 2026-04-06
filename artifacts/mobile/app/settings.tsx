@@ -29,7 +29,6 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useApp, SkillLevel, SportType } from "@/context/AppContext";
 import { api } from "@/services/api";
-import { SurfaceCard } from "@/components/SurfaceCard";
 import { SportGradientButton } from "@/components/SportGradientButton";
 import { LevelPickerSheet, getLevelLabel, getLevelColor } from "@/components/LevelPickerSheet";
 
@@ -95,6 +94,12 @@ export default function SettingsScreen() {
   const params = useLocalSearchParams<{ scrollToAbout?: string; openEdit?: string }>();
   const topPad = Platform.OS === "web" ? 67 : insets.top;
   const botPad = Platform.OS === "web" ? 34 : insets.bottom;
+
+  const fadeAnim = useRef(new Animated.Value(0)).current;
+
+  useEffect(() => {
+    Animated.timing(fadeAnim, { toValue: 1, duration: 320, useNativeDriver: true }).start();
+  }, []);
 
   const [matchNotifs, setMatchNotifs] = useState(true);
   const [groupNotifs, setGroupNotifs] = useState(true);
@@ -399,7 +404,7 @@ export default function SettingsScreen() {
   ];
 
   return (
-    <View style={[styles.container, { backgroundColor: "transparent" }]}>
+    <Animated.View style={[styles.container, { backgroundColor: "transparent", opacity: fadeAnim }]}>
       <GlassScreenHeader style={{ paddingTop: topPad + 8, paddingBottom: 8 }}>
         <View style={styles.header}>
           <View style={{ width: 40 }} />
@@ -413,119 +418,121 @@ export default function SettingsScreen() {
         </View>
       </GlassScreenHeader>
 
-      <ScrollView
-        ref={scrollRef}
-        contentContainerStyle={[styles.scroll, { paddingBottom: botPad + 24 }]}
-        showsVerticalScrollIndicator={false}
-        onLayout={() => {
-          if (scrollToAbout) {
-            setTimeout(() => scrollRef.current?.scrollToEnd({ animated: true }), 300);
-            setScrollToAbout(false);
-          }
-        }}
-      >
-        <Text style={[styles.sectionLabel, { color: colors.mutedForeground }]}>الإشعارات</Text>
-        <SurfaceCard elevated style={{ backgroundColor: colors.surfaceContainerLow, padding: 4, borderRadius: 24 }}>
-          {loaded && notifItems.map((item, i) => (
-            <View key={item.key} style={styles.settingRow}>
-              <PillToggle
-                value={item.value}
-                onToggle={() => handleToggle(item.key)}
-                activeColor={item.color}
-              />
-              <View style={styles.settingText}>
-                <Text style={[styles.settingLabel, { color: colors.onSurface }]}>{item.label}</Text>
-                <Text style={[styles.settingSub, { color: colors.mutedForeground }]}>{item.sub}</Text>
-              </View>
-            </View>
-          ))}
-          {loaded && (
-            <View style={[styles.settingRow]}>
-              <View style={styles.reminderChips}>
-                {([15, 60, 1440, 2880] as const).map((mins) => {
-                  const label = mins === 15 ? "15 د" : mins === 60 ? "ساعة" : mins === 1440 ? "يوم" : "يومان";
-                  const active = reminderMinutes === mins;
-                  return (
-                    <Pressable
-                      key={mins}
-                      onPress={() => { setReminderMinutes(mins); saveNotifSettings({ reminderMinutes: mins }); }}
-                      style={[styles.reminderChip, active && { backgroundColor: colors.primary }]}
-                    >
-                      <Text style={[styles.reminderChipText, { color: active ? "#fff" : colors.mutedForeground }]}>{label}</Text>
-                    </Pressable>
-                  );
-                })}
-              </View>
-              <View style={styles.settingText}>
-                <Text style={[styles.settingLabel, { color: colors.onSurface }]}>التذكير قبل المباراة</Text>
-                <Text style={[styles.settingSub, { color: colors.mutedForeground }]}>وقت التنبيه قبل بداية المباراة</Text>
-              </View>
-            </View>
-          )}
-        </SurfaceCard>
-
-        <Text style={[styles.sectionLabel, { color: colors.mutedForeground }]}>الحساب</Text>
-        <SurfaceCard elevated style={{ backgroundColor: colors.surfaceContainerLow, padding: 4, borderRadius: 24 }}>
-          <Pressable style={styles.menuRow} onPress={openEditProfile}>
-            <Ionicons name="chevron-back" size={16} color={colors.mutedForeground} />
-            <Text style={[styles.menuLabel, { color: colors.onSurface }]}>تعديل الملف الشخصي</Text>
-            <View style={[styles.menuIconBox, neu.raisedSm, { backgroundColor: colors.surfaceContainerLow }]}>
-              <Ionicons name="person-outline" size={17} color={colors.primary} />
-            </View>
-          </Pressable>
-        </SurfaceCard>
-
-        <Text style={[styles.sectionLabel, { color: colors.mutedForeground }]}>عن التطبيق</Text>
-        <SurfaceCard elevated style={{ backgroundColor: colors.surfaceContainerLow, padding: 4, borderRadius: 24 }}>
-          <View style={[styles.versionRow]}>
-            <View style={[styles.menuIconBox, neu.raisedSm, { backgroundColor: colors.surfaceContainerLow }]}>
-              <Ionicons name="information-circle-outline" size={17} color={colors.secondary} />
-            </View>
-            <Text style={[styles.menuLabel, { color: colors.onSurface }]}>إصدار التطبيق</Text>
-            <Text style={[styles.versionBadge, { color: colors.mutedForeground }]}>1.0.0</Text>
-          </View>
-          <View style={styles.tertiaryBtnRow}>
-            <Pressable
-              style={[styles.tertiaryBtn, neu.raisedSm, { backgroundColor: colors.surfaceContainerLow }]}
-              onPress={() => { setLegalType("terms"); setLegalVisible(true); }}
-            >
-              <Ionicons name="document-text-outline" size={16} color={colors.secondary} />
-              <Text style={[styles.tertiaryBtnText, { color: colors.secondary }]}>الشروط والأحكام</Text>
-            </Pressable>
-            <Pressable
-              style={[styles.tertiaryBtn, neu.raisedSm, { backgroundColor: colors.surfaceContainerLow }]}
-              onPress={() => { setLegalType("privacy"); setLegalVisible(true); }}
-            >
-              <Ionicons name="shield-outline" size={16} color={colors.secondary} />
-              <Text style={[styles.tertiaryBtnText, { color: colors.secondary }]}>سياسة الخصوصية</Text>
-            </Pressable>
-          </View>
-          <View style={[styles.tertiaryBtnRow, { paddingTop: 0 }]}>
-            <Pressable
-              style={[styles.tertiaryBtn, neu.raisedSm, { backgroundColor: colors.surfaceContainerLow }]}
-              onPress={handleContactUs}
-            >
-              <Ionicons name="mail-outline" size={16} color={colors.tertiary} />
-              <Text style={[styles.tertiaryBtnText, { color: colors.tertiary }]}>تواصل معنا</Text>
-            </Pressable>
-            <Pressable
-              style={[styles.tertiaryBtn, neu.raisedSm, { backgroundColor: colors.surfaceContainerLow }]}
-              onPress={handleShareProfile}
-            >
-              <Ionicons name="share-social-outline" size={16} color={colors.tertiary} />
-              <Text style={[styles.tertiaryBtnText, { color: colors.tertiary }]}>شارك ملفي الشخصي</Text>
-            </Pressable>
-          </View>
-        </SurfaceCard>
-
-        <Pressable
-          style={[styles.logoutBtn, neu.raisedSm, { backgroundColor: colors.surfaceContainerLow }]}
-          onPress={handleLogout}
+      <View style={{ flex: 1 }}>
+        <ScrollView
+          ref={scrollRef}
+          contentContainerStyle={[styles.scroll, { paddingBottom: botPad + 24 }]}
+          showsVerticalScrollIndicator={false}
+          onLayout={() => {
+            if (scrollToAbout) {
+              setTimeout(() => scrollRef.current?.scrollToEnd({ animated: true }), 300);
+              setScrollToAbout(false);
+            }
+          }}
         >
-          <Ionicons name="log-out-outline" size={20} color={colors.destructive} />
-          <Text style={[styles.logoutBtnText, { color: colors.destructive }]}>تسجيل الخروج</Text>
-        </Pressable>
-      </ScrollView>
+          <Text style={[styles.sectionLabel, { color: colors.mutedForeground }]}>الإشعارات</Text>
+          <View style={[styles.card, neu.raised, { backgroundColor: BG }]}>
+            {loaded && notifItems.map((item, i) => (
+              <View key={item.key} style={styles.settingRow}>
+                <PillToggle
+                  value={item.value}
+                  onToggle={() => handleToggle(item.key)}
+                  activeColor={item.color}
+                />
+                <View style={styles.settingText}>
+                  <Text style={[styles.settingLabel, { color: colors.onSurface }]}>{item.label}</Text>
+                  <Text style={[styles.settingSub, { color: colors.mutedForeground }]}>{item.sub}</Text>
+                </View>
+              </View>
+            ))}
+            {loaded && (
+              <View style={[styles.settingRow]}>
+                <View style={styles.reminderChips}>
+                  {([15, 60, 1440, 2880] as const).map((mins) => {
+                    const label = mins === 15 ? "15 د" : mins === 60 ? "ساعة" : mins === 1440 ? "يوم" : "يومان";
+                    const active = reminderMinutes === mins;
+                    return (
+                      <Pressable
+                        key={mins}
+                        onPress={() => { setReminderMinutes(mins); saveNotifSettings({ reminderMinutes: mins }); }}
+                        style={[styles.reminderChip, active && { backgroundColor: colors.primary }]}
+                      >
+                        <Text style={[styles.reminderChipText, { color: active ? "#fff" : colors.mutedForeground }]}>{label}</Text>
+                      </Pressable>
+                    );
+                  })}
+                </View>
+                <View style={styles.settingText}>
+                  <Text style={[styles.settingLabel, { color: colors.onSurface }]}>التذكير قبل المباراة</Text>
+                  <Text style={[styles.settingSub, { color: colors.mutedForeground }]}>وقت التنبيه قبل بداية المباراة</Text>
+                </View>
+              </View>
+            )}
+          </View>
+
+          <Text style={[styles.sectionLabel, { color: colors.mutedForeground }]}>الحساب</Text>
+          <View style={[styles.card, neu.raised, { backgroundColor: BG }]}>
+            <Pressable style={styles.menuRow} onPress={openEditProfile}>
+              <Ionicons name="chevron-back" size={16} color={colors.mutedForeground} />
+              <Text style={[styles.menuLabel, { color: colors.onSurface }]}>تعديل الملف الشخصي</Text>
+              <View style={[styles.menuIconBox, neu.raisedSm, { backgroundColor: colors.surfaceContainerLow }]}>
+                <Ionicons name="person-outline" size={17} color={colors.primary} />
+              </View>
+            </Pressable>
+          </View>
+
+          <Text style={[styles.sectionLabel, { color: colors.mutedForeground }]}>عن التطبيق</Text>
+          <View style={[styles.card, neu.raised, { backgroundColor: BG }]}>
+            <View style={[styles.versionRow]}>
+              <View style={[styles.menuIconBox, neu.raisedSm, { backgroundColor: colors.surfaceContainerLow }]}>
+                <Ionicons name="information-circle-outline" size={17} color={colors.secondary} />
+              </View>
+              <Text style={[styles.menuLabel, { color: colors.onSurface }]}>إصدار التطبيق</Text>
+              <Text style={[styles.versionBadge, { color: colors.mutedForeground }]}>1.0.0</Text>
+            </View>
+            <View style={styles.tertiaryBtnRow}>
+              <Pressable
+                style={[styles.tertiaryBtn, neu.raisedSm, { backgroundColor: colors.surfaceContainerLow }]}
+                onPress={() => { setLegalType("terms"); setLegalVisible(true); }}
+              >
+                <Ionicons name="document-text-outline" size={16} color={colors.secondary} />
+                <Text style={[styles.tertiaryBtnText, { color: colors.secondary }]}>الشروط والأحكام</Text>
+              </Pressable>
+              <Pressable
+                style={[styles.tertiaryBtn, neu.raisedSm, { backgroundColor: colors.surfaceContainerLow }]}
+                onPress={() => { setLegalType("privacy"); setLegalVisible(true); }}
+              >
+                <Ionicons name="shield-outline" size={16} color={colors.secondary} />
+                <Text style={[styles.tertiaryBtnText, { color: colors.secondary }]}>سياسة الخصوصية</Text>
+              </Pressable>
+            </View>
+            <View style={[styles.tertiaryBtnRow, { paddingTop: 0 }]}>
+              <Pressable
+                style={[styles.tertiaryBtn, neu.raisedSm, { backgroundColor: colors.surfaceContainerLow }]}
+                onPress={handleContactUs}
+              >
+                <Ionicons name="mail-outline" size={16} color={colors.tertiary} />
+                <Text style={[styles.tertiaryBtnText, { color: colors.tertiary }]}>تواصل معنا</Text>
+              </Pressable>
+              <Pressable
+                style={[styles.tertiaryBtn, neu.raisedSm, { backgroundColor: colors.surfaceContainerLow }]}
+                onPress={handleShareProfile}
+              >
+                <Ionicons name="share-social-outline" size={16} color={colors.tertiary} />
+                <Text style={[styles.tertiaryBtnText, { color: colors.tertiary }]}>شارك ملفي الشخصي</Text>
+              </Pressable>
+            </View>
+          </View>
+
+          <Pressable
+            style={[styles.logoutBtn, neu.raisedSm, { backgroundColor: BG }]}
+            onPress={handleLogout}
+          >
+            <Ionicons name="log-out-outline" size={20} color={colors.destructive} />
+            <Text style={[styles.logoutBtnText, { color: colors.destructive }]}>تسجيل الخروج</Text>
+          </Pressable>
+        </ScrollView>
+      </View>
 
       <Modal
         visible={editProfileVisible}
@@ -537,7 +544,7 @@ export default function SettingsScreen() {
           style={styles.modalOverlay}
           behavior={Platform.OS === "ios" ? "padding" : "height"}
         >
-          <View style={[styles.modalSheet, { backgroundColor: colors.surfaceContainerLow }]}>
+          <View style={[styles.modalSheet, { backgroundColor: BG }]}>
             <LinearGradient
               colors={[colors.primaryContainer, BG]}
               start={{ x: 0, y: 0 }}
@@ -548,7 +555,7 @@ export default function SettingsScreen() {
               <View style={styles.modalHeaderRow}>
                 <Pressable
                   onPress={() => setEditProfileVisible(false)}
-                  style={[styles.closeBtn, neu.raisedSm, { backgroundColor: colors.surfaceContainerLow }]}
+                  style={[styles.closeBtn, neu.raisedSm, { backgroundColor: BG }]}
                 >
                   <Ionicons name="close" size={20} color={colors.onSurface} />
                 </Pressable>
@@ -593,7 +600,12 @@ export default function SettingsScreen() {
                 style={[
                   styles.inputWrap,
                   nicknameFocused ? neu.inset : neu.raisedSm,
-                  { backgroundColor: nicknameFocused ? colors.surfaceContainerHigh : colors.surfaceContainerLow, borderRadius: 18 },
+                  {
+                    backgroundColor: nicknameFocused ? colors.surfaceContainerHigh : colors.surfaceContainerLow,
+                    borderRadius: 18,
+                    borderWidth: nicknameFocused ? 1.5 : 0,
+                    borderColor: nicknameFocused ? colors.primary + "60" : "transparent",
+                  },
                 ]}
               >
                 <TextInput
@@ -618,17 +630,18 @@ export default function SettingsScreen() {
                       key={sport.key}
                       onPress={() => toggleEditSport(sport.key)}
                       style={[
-                        styles.sportChip,
-                        selected ? neu.inset : neu.raisedSm,
-                        { backgroundColor: selected ? sport.bg : colors.surfaceContainerLow },
+                        styles.chipPill,
+                        selected
+                          ? [neu.inset, { backgroundColor: sport.bg, borderColor: sport.color + "40", borderWidth: 1 }]
+                          : [neu.raisedSm, { backgroundColor: colors.surfaceContainerLow }],
                       ]}
                     >
                       <Ionicons
                         name={sport.icon}
-                        size={16}
+                        size={15}
                         color={selected ? sport.color : colors.mutedForeground}
                       />
-                      <Text style={[styles.sportChipText, { color: selected ? sport.color : colors.mutedForeground }]}>
+                      <Text style={[styles.chipPillText, { color: selected ? sport.color : colors.mutedForeground }]}>
                         {sport.label}
                       </Text>
                       {selected && (
@@ -715,11 +728,13 @@ export default function SettingsScreen() {
                                   return { ...prev, [sport]: next };
                                 })}
                                 style={[
-                                  styles.sportChip,
-                                  selected ? [neu.inset, { backgroundColor: sportDef.bg }] : [neu.raisedSm, { backgroundColor: colors.surfaceContainerLow }],
+                                  styles.chipPill,
+                                  selected
+                                    ? [neu.inset, { backgroundColor: sportDef.bg, borderColor: sportDef.color + "40", borderWidth: 1 }]
+                                    : [neu.raisedSm, { backgroundColor: colors.surfaceContainerLow }],
                                 ]}
                               >
-                                <Text style={[styles.sportChipText, { color: selected ? sportDef.color : colors.mutedForeground }]}>
+                                <Text style={[styles.chipPillText, { color: selected ? sportDef.color : colors.mutedForeground }]}>
                                   {pos.label}
                                 </Text>
                                 {selected && <Ionicons name="checkmark-circle" size={14} color={sportDef.color} />}
@@ -767,7 +782,7 @@ export default function SettingsScreen() {
         onRequestClose={() => setLegalVisible(false)}
       >
         <View style={styles.modalOverlay}>
-          <View style={[styles.modalSheet, { backgroundColor: colors.surfaceContainerLow, maxHeight: "90%" }]}>
+          <View style={[styles.modalSheet, { backgroundColor: BG, maxHeight: "90%" }]}>
             <LinearGradient
               colors={[colors.secondaryContainer ?? colors.primaryContainer, BG]}
               start={{ x: 0, y: 0 }}
@@ -778,7 +793,7 @@ export default function SettingsScreen() {
               <View style={styles.modalHeaderRow}>
                 <Pressable
                   onPress={() => setLegalVisible(false)}
-                  style={[styles.closeBtn, neu.raisedSm, { backgroundColor: colors.surfaceContainerLow }]}
+                  style={[styles.closeBtn, neu.raisedSm, { backgroundColor: BG }]}
                 >
                   <Ionicons name="close" size={20} color={colors.onSurface} />
                 </Pressable>
@@ -848,7 +863,7 @@ export default function SettingsScreen() {
           </View>
         </View>
       </Modal>
-    </View>
+    </Animated.View>
   );
 }
 
@@ -1040,15 +1055,15 @@ const styles = StyleSheet.create({
     flexWrap: "wrap",
     gap: 8,
   },
-  sportChip: {
+  chipPill: {
     flexDirection: "row",
     alignItems: "center",
     gap: 6,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
+    paddingHorizontal: 14,
+    paddingVertical: 9,
     borderRadius: 50,
   },
-  sportChipText: {
+  chipPillText: {
     fontSize: 13,
     fontFamily: "Cairo_700Bold",
   },
