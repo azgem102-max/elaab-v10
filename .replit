@@ -30,6 +30,10 @@ args = "Start Backend"
 task = "workflow.run"
 args = "Start application"
 
+[[workflows.workflow.tasks]]
+task = "workflow.run"
+args = "Expo Go (Tunnel)"
+
 [[workflows.workflow]]
 name = "Start Backend"
 author = "agent"
@@ -53,6 +57,17 @@ waitForPort = 8008
 
 [workflows.workflow.metadata]
 outputType = "webview"
+
+[[workflows.workflow]]
+name = "Expo Go (Tunnel)"
+author = "agent"
+
+[workflows.workflow.metadata]
+outputType = "console"
+
+[[workflows.workflow.tasks]]
+task = "shell.exec"
+args = "pnpm --filter @workspace/mobile run dev:expogo"
 
 [agent]
 stack = "PNPM_WORKSPACE"
