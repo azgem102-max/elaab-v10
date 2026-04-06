@@ -1,4 +1,5 @@
-import { useApp, sportLabel, reliabilityColor, reliabilityLabel, formatDate } from "@/context/AppContext";
+import { useApp, sportLabel, reliabilityColor, reliabilityLabel, formatDate, SportType } from "@/context/AppContext";
+import { getLevelLabel, getLevelColor } from "@/components/LevelPickerSheet";
 import { useColors } from "@/hooks/useColors";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import type { ErrorFallbackProps } from "@/components/ErrorFallback";
@@ -431,13 +432,24 @@ export default function ProfileScreen() {
           {user.sports.map((sport) => {
             const sc = SPORT_COLORS[sport] ?? { main: colors.primary, light: colors.primaryLight, container: colors.primaryContainer };
             const profile = user.sportProfiles[sport];
+            const isRacket = sport === "padel" || sport === "tennis";
+            const numericLevel = profile?.skillLevelNumeric ?? null;
+            const levelColor = numericLevel ? getLevelColor(numericLevel, sport as SportType) : sc.main;
+            const levelText = numericLevel
+              ? getLevelLabel(numericLevel, sport as SportType)
+              : profile?.skillLevel ?? null;
             return (
               <View key={sport} style={[styles.sportPill, { backgroundColor: sc.container }]}>
                 <View style={[styles.sportDot, { backgroundColor: sc.main }]} />
                 <View style={styles.sportPillContent}>
                   <Text style={[styles.sportPillName, { color: sc.main }]}>{sportLabel(sport)}</Text>
+                  {isRacket && levelText ? (
+                    <Text style={[styles.sportPillPos, { color: levelColor + "CC" }]}>{levelText}</Text>
+                  ) : !isRacket && profile?.skillLevel ? (
+                    <Text style={[styles.sportPillPos, { color: sc.main + "99" }]}>{profile.skillLevel}</Text>
+                  ) : null}
                   {profile?.position && profile.position.length > 0 ? (
-                    <Text style={[styles.sportPillPos, { color: sc.main + "99" }]}>{profile.position.join("، ")}</Text>
+                    <Text style={[styles.sportPillPos, { color: sc.main + "80" }]}>{profile.position.join("، ")}</Text>
                   ) : null}
                 </View>
               </View>

@@ -2,6 +2,7 @@ import { useApp, SportType, SkillLevel, Player } from "@/context/AppContext";
 import { api, getSavedUserId } from "@/services/api";
 import { neu, BG } from "@/constants/neu";
 import { OnboardingProgress } from "@/components/onboarding/OnboardingProgress";
+import { LevelPickerSheet, getLevelLabel, getLevelColor } from "@/components/LevelPickerSheet";
 import { Ionicons } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
 import { router } from "expo-router";
@@ -26,7 +27,13 @@ const SPORTS: { key: SportType; label: string; color: string; icon: "football-ou
   { key: "tennis", label: "تنس", color: "#EF6C00", icon: "tennisball" },
 ];
 
-const LEVELS: SkillLevel[] = ["مبتدئ", "متوسط", "محترف"];
+const FOOTBALL_LEVELS: SkillLevel[] = ["مبتدئ", "متوسط", "محترف"];
+
+function numericLevelToSkillLevel(value: number): SkillLevel {
+  if (value <= 2.5) return "مبتدئ";
+  if (value <= 4.0) return "متوسط";
+  return "محترف";
+}
 
 export default function ProfileSetupScreen() {
   const insets = useSafeAreaInsets();
@@ -36,6 +43,8 @@ export default function ProfileSetupScreen() {
   const [nicknameFocused, setNicknameFocused] = useState(false);
   const [selectedSports, setSelectedSports] = useState<SportType[]>([]);
   const [skillLevels, setSkillLevels] = useState<Partial<Record<SportType, SkillLevel>>>({});
+  const [numericLevels, setNumericLevels] = useState<Partial<Record<SportType, number>>>({});
+  const [levelPickerSport, setLevelPickerSport] = useState<SportType | null>(null);
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState("");
 
@@ -45,14 +54,26 @@ export default function ProfileSetupScreen() {
   const topPad = Platform.OS === "web" ? 67 : insets.top;
   const botPad = Platform.OS === "web" ? 34 : insets.bottom;
 
+  const sportHasLevel = (s: SportType) => {
+    if (s === "football") return !!skillLevels[s];
+    return !!numericLevels[s];
+  };
+
   const step0Valid = nickname.trim().length >= 2;
-  const step1Valid = selectedSports.length > 0 && selectedSports.every((s) => skillLevels[s]);
+  const step1Valid = selectedSports.length > 0 && selectedSports.every((s) => sportHasLevel(s));
   const canContinue = step === 0 ? step0Valid : step1Valid && !saving;
 
   function toggleSport(sport: SportType) {
-    setSelectedSports((prev) =>
-      prev.includes(sport) ? prev.filter((s) => s !== sport) : [...prev, sport]
-    );
+    setSelectedSports((prev) => {
+      if (prev.includes(sport)) {
+        return prev.filter((s) => s !== sport);
+      } else {
+        if (sport === "padel" || sport === "tennis") {
+          setTimeout(() => setLevelPickerSport(sport), 300);
+        }
+        return [...prev, sport];
+      }
+    });
   }
 
   function goToStep(nextStep: number) {
@@ -75,19 +96,37 @@ export default function ProfileSetupScreen() {
       return;
     }
     setSaving(true);
-    const sportProfiles: Partial<Record<SportType, { sport: SportType; skillLevel: SkillLevel; position: string[] }>> = {};
+    const sportProfiles: Partial<Record<SportType, { sport: SportType; skillLevel: SkillLevel; skillLevelNumeric?: number | null; position: string[] }>> = {};
     selectedSports.forEach((s) => {
-      sportProfiles[s] = { sport: s, skillLevel: skillLevels[s]!, position: [] };
+      const numeric = numericLevels[s] ?? null;
+      const textLevel = skillLevels[s] ?? (numeric ? numericLevelToSkillLevel(numeric) : "متوسط");
+      sportProfiles[s] = { sport: s, skillLevel: textLevel, skillLevelNumeric: numeric, position: [] };
     });
     const savedUserId = await getSavedUserId();
 
-    const primarySkillLevel = selectedSports.length > 0 ? skillLevels[selectedSports[0]] : undefined;
+    const primarySport = selectedSports[0];
+    const primaryNumeric = numericLevels[primarySport ?? "football"] ?? null;
+    const primarySkillLevel = skillLevels[primarySport ?? "football"] ??
+      (primaryNumeric ? numericLevelToSkillLevel(primaryNumeric) : undefined);
+
+    const apiSportProfiles: Record<string, { sport: string; skillLevel: string; skillLevelNumeric?: number | null; position: string }> = {};
+    selectedSports.forEach((s) => {
+      const sp = sportProfiles[s]!;
+      apiSportProfiles[s] = {
+        sport: s,
+        skillLevel: sp.skillLevel,
+        skillLevelNumeric: sp.skillLevelNumeric ?? null,
+        position: "",
+      };
+    });
+
     setSaveError("");
     try {
       await api.updateProfile({
         name: nickname.trim(),
         sports: selectedSports,
         skillLevel: primarySkillLevel,
+        sportProfiles: apiSportProfiles,
       });
     } catch (err) {
       const msg = err instanceof Error ? err.message : "تعذّر حفظ البيانات. سيتم المتابعة محلياً.";
@@ -201,13 +240,53 @@ export default function ProfileSetupScreen() {
 
               {selectedSports.map((sportKey) => {
                 const sport = SPORTS.find((s) => s.key === sportKey)!;
+                const isRacket = sportKey === "padel" || sportKey === "tennis";
+
+                if (isRacket) {
+                  const numericValue = numericLevels[sportKey] ?? null;
+                  const hasLevel = numericValue !== null;
+                  const levelColor = hasLevel ? getLevelColor(numericValue, sportKey) : sport.color;
+                  const levelLabel = hasLevel ? getLevelLabel(numericValue, sportKey) : null;
+
+                  return (
+                    <View key={sportKey} style={[styles.section, styles.levelSection, { backgroundColor: sport.color + "08", borderRadius: 16, paddingLeft: 14, paddingRight: 14 }]}>
+                      <Text style={[styles.label, { color: sport.color }]}>
+                        مستواك في {sport.label}
+                      </Text>
+                      <Pressable
+                        style={[
+                          styles.levelPickerBtn,
+                          hasLevel
+                            ? [neu.inset, { backgroundColor: levelColor + "15", borderColor: levelColor + "40" }]
+                            : [neu.raisedSm, { backgroundColor: BG }],
+                        ]}
+                        onPress={() => setLevelPickerSport(sportKey)}
+                      >
+                        {hasLevel ? (
+                          <>
+                            <Ionicons name="star" size={16} color={levelColor} />
+                            <Text style={[styles.levelPickerBtnText, { color: levelColor }]}>{levelLabel}</Text>
+                            <Ionicons name="chevron-back" size={14} color={levelColor + "80"} />
+                          </>
+                        ) : (
+                          <>
+                            <Ionicons name="trophy-outline" size={16} color={sport.color + "80"} />
+                            <Text style={[styles.levelPickerBtnText, { color: sport.color + "80" }]}>اضغط لاختيار مستواك</Text>
+                            <Ionicons name="chevron-back" size={14} color={sport.color + "60"} />
+                          </>
+                        )}
+                      </Pressable>
+                    </View>
+                  );
+                }
+
                 return (
                   <View key={sportKey} style={[styles.section, styles.levelSection, { backgroundColor: sport.color + "08", borderRadius: 16, paddingLeft: 14, paddingRight: 14 }]}>
                     <Text style={[styles.label, { color: sport.color }]}>
                       مستواك في {sport.label}
                     </Text>
                     <View style={styles.levelsRow}>
-                      {LEVELS.map((level) => {
+                      {FOOTBALL_LEVELS.map((level) => {
                         const active = skillLevels[sportKey] === level;
                         return (
                           <Pressable
@@ -270,6 +349,19 @@ export default function ProfileSetupScreen() {
           )}
         </Pressable>
       </ScrollView>
+
+      {levelPickerSport && (levelPickerSport === "padel" || levelPickerSport === "tennis") && (
+        <LevelPickerSheet
+          visible={!!levelPickerSport}
+          sport={levelPickerSport}
+          currentValue={numericLevels[levelPickerSport] ?? null}
+          onClose={() => setLevelPickerSport(null)}
+          onConfirm={(value) => {
+            setNumericLevels((prev) => ({ ...prev, [levelPickerSport]: value }));
+            setSkillLevels((prev) => ({ ...prev, [levelPickerSport]: numericLevelToSkillLevel(value) }));
+          }}
+        />
+      )}
     </KeyboardAvoidingView>
   );
 }
@@ -304,6 +396,12 @@ const styles = StyleSheet.create({
   levelsRow: { flexDirection: "row", gap: 10 },
   levelChip: { flex: 1, paddingVertical: 13, borderRadius: 50, alignItems: "center" },
   levelText: { fontSize: 14, fontFamily: "Cairo_600SemiBold" },
+  levelPickerBtn: {
+    flexDirection: "row", alignItems: "center", gap: 8,
+    paddingHorizontal: 16, paddingVertical: 14, borderRadius: 50,
+    borderWidth: 1, borderColor: "transparent",
+  },
+  levelPickerBtnText: { flex: 1, fontSize: 14, fontFamily: "Cairo_600SemiBold", textAlign: "right" },
   nicknameHintRow: { alignItems: "flex-end", marginTop: -4 },
   nicknameHint: { fontSize: 12, fontFamily: "Cairo_400Regular" },
   saveErrorBox: {

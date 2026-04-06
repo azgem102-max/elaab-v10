@@ -205,6 +205,7 @@ export type ApiSportType = "football" | "padel" | "tennis";
 export interface ApiSportProfile {
   sport: string;
   skillLevel: string;
+  skillLevelNumeric?: number | null;
   position: string;
 }
 

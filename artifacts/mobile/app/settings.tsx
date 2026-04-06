@@ -31,6 +31,7 @@ import { useApp, SkillLevel, SportType } from "@/context/AppContext";
 import { api } from "@/services/api";
 import { SurfaceCard } from "@/components/SurfaceCard";
 import { SportGradientButton } from "@/components/SportGradientButton";
+import { LevelPickerSheet, getLevelLabel, getLevelColor } from "@/components/LevelPickerSheet";
 
 const NOTIF_KEY = "@elab_notif_settings";
 
@@ -110,8 +111,10 @@ export default function SettingsScreen() {
   const [editNickname, setEditNickname] = useState(user?.nickname ?? "");
   const [nicknameFocused, setNicknameFocused] = useState(false);
   const [editLevels, setEditLevels] = useState<Partial<Record<SportType, SkillLevel>>>({});
+  const [editNumericLevels, setEditNumericLevels] = useState<Partial<Record<SportType, number>>>({});
   const [editPositions, setEditPositions] = useState<Partial<Record<SportType, string[]>>>({});
   const [editSports, setEditSports] = useState<SportType[]>(user?.sports ?? []);
+  const [levelPickerSport, setLevelPickerSport] = useState<SportType | null>(null);
   const [editAvatarUri, setEditAvatarUri] = useState<string | null>(user?.avatarUri ?? null);
   const [avatarUploading, setAvatarUploading] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -192,12 +195,16 @@ export default function SettingsScreen() {
     const sports = user?.sports ?? [];
     setEditSports(sports);
     const levels: Partial<Record<SportType, SkillLevel>> = {};
+    const numericLevels: Partial<Record<SportType, number>> = {};
     const positions: Partial<Record<SportType, string[]>> = {};
     for (const s of sports) {
       levels[s] = user?.sportProfiles[s]?.skillLevel ?? "متوسط";
+      const numeric = user?.sportProfiles[s]?.skillLevelNumeric;
+      if (typeof numeric === "number") numericLevels[s] = numeric;
       positions[s] = user?.sportProfiles[s]?.position ?? [];
     }
     setEditLevels(levels);
+    setEditNumericLevels(numericLevels);
     setEditPositions(positions);
     setEditAvatarUri(user?.avatarUri ?? null);
     setEditProfileVisible(true);
@@ -248,14 +255,27 @@ export default function SettingsScreen() {
         if (prev.length <= 1) return prev;
         const next = prev.filter((s) => s !== sport);
         setEditLevels((lv) => { const c = { ...lv }; delete c[sport]; return c; });
+        setEditNumericLevels((lv) => { const c = { ...lv }; delete c[sport]; return c; });
         setEditPositions((pos) => { const c = { ...pos }; delete c[sport]; return c; });
         return next;
       } else {
         setEditLevels((lv) => ({ ...lv, [sport]: user?.sportProfiles[sport]?.skillLevel ?? "متوسط" }));
+        const existingNumeric = user?.sportProfiles[sport]?.skillLevelNumeric;
+        if (typeof existingNumeric === "number") {
+          setEditNumericLevels((lv) => ({ ...lv, [sport]: existingNumeric }));
+        } else if (sport === "padel" || sport === "tennis") {
+          setTimeout(() => setLevelPickerSport(sport), 300);
+        }
         setEditPositions((pos) => ({ ...pos, [sport]: user?.sportProfiles[sport]?.position ?? [] }));
         return [...prev, sport];
       }
     });
+  }
+
+  function numericToSkillLevel(value: number): SkillLevel {
+    if (value <= 2.5) return "مبتدئ";
+    if (value <= 4.0) return "متوسط";
+    return "محترف";
   }
 
   async function handleSaveProfile() {
@@ -263,15 +283,18 @@ export default function SettingsScreen() {
     setSaving(true);
     const updatedProfiles: Partial<Record<SportType, import("@/context/AppContext").SportProfile>> = {};
     for (const sport of editSports) {
-      const skillLevel = editLevels[sport] ?? user.sportProfiles[sport]?.skillLevel ?? "متوسط";
+      const numeric = editNumericLevels[sport] ?? user.sportProfiles[sport]?.skillLevelNumeric ?? null;
+      const skillLevel = editLevels[sport] ??
+        (numeric ? numericToSkillLevel(numeric) : user.sportProfiles[sport]?.skillLevel ?? "متوسط");
       const position = editPositions[sport] ?? user.sportProfiles[sport]?.position ?? [];
-      updatedProfiles[sport] = { sport, skillLevel, position };
+      updatedProfiles[sport] = { sport, skillLevel, skillLevelNumeric: numeric, position };
     }
-    const apiSportProfiles: Record<string, { sport: string; skillLevel: string; position: string }> = {};
+    const apiSportProfiles: Record<string, { sport: string; skillLevel: string; skillLevelNumeric?: number | null; position: string }> = {};
     for (const sport of editSports) {
       apiSportProfiles[sport] = {
         sport,
         skillLevel: updatedProfiles[sport]!.skillLevel,
+        skillLevelNumeric: updatedProfiles[sport]!.skillLevelNumeric ?? null,
         position: (updatedProfiles[sport]!.position as string[]).join(","),
       };
     }
@@ -300,7 +323,10 @@ export default function SettingsScreen() {
             const position: string[] = rawPos
               ? rawPos.split(",").map((p: string) => p.trim()).filter(Boolean)
               : mergedProfiles[sport]?.position ?? [];
-            mergedProfiles[sport] = { sport, skillLevel, position };
+            const skillLevelNumeric = typeof serverSp?.skillLevelNumeric === "number"
+              ? serverSp.skillLevelNumeric
+              : mergedProfiles[sport]?.skillLevelNumeric ?? null;
+            mergedProfiles[sport] = { sport, skillLevel, skillLevelNumeric, position };
           }
           for (const sport of (Object.keys(mergedProfiles) as SportType[])) {
             if (!serverSports.includes(sport)) delete mergedProfiles[sport];
@@ -617,8 +643,12 @@ export default function SettingsScreen() {
                 const sportDef = SPORTS.find((s) => s.key === sport);
                 if (!sportDef) return null;
                 const currentLevel = editLevels[sport] ?? "متوسط";
+                const currentNumericLevel = editNumericLevels[sport] ?? null;
                 const currentPositions = editPositions[sport] ?? [];
                 const sportPositions = SPORT_POSITIONS[sport] ?? [];
+                const isRacket = sport === "padel" || sport === "tennis";
+                const numericLevelColor = currentNumericLevel ? getLevelColor(currentNumericLevel, sport) : sportDef.color;
+                const numericLevelLabel = currentNumericLevel ? getLevelLabel(currentNumericLevel, sport) : null;
                 return (
                   <View key={sport} style={{ marginTop: 16, gap: 8 }}>
                     <View style={{ flexDirection: "row", alignItems: "center", gap: 6, justifyContent: "flex-end" }}>
@@ -626,22 +656,48 @@ export default function SettingsScreen() {
                       <Ionicons name={sportDef.icon} size={16} color={sportDef.color} />
                     </View>
                     <Text style={[styles.inputLabel, { color: colors.mutedForeground, marginBottom: 4 }]}>مستوى المهارة</Text>
-                    <View style={[styles.segmentedControl, neu.inset, { backgroundColor: colors.surfaceContainerHigh }]}>
-                      {LEVELS.map((lv) => (
-                        <Pressable
-                          key={lv}
-                          onPress={() => setEditLevels((prev) => ({ ...prev, [sport]: lv }))}
-                          style={[
-                            styles.segmentBtn,
-                            currentLevel === lv && [neu.raisedSm, { backgroundColor: colors.surfaceContainerLow }],
-                          ]}
-                        >
-                          <Text style={[styles.segmentBtnText, { color: currentLevel === lv ? sportDef.color : colors.mutedForeground }]}>
-                            {lv}
-                          </Text>
-                        </Pressable>
-                      ))}
-                    </View>
+                    {isRacket ? (
+                      <Pressable
+                        style={[
+                          styles.levelPickerBtn,
+                          currentNumericLevel
+                            ? [neu.inset, { backgroundColor: numericLevelColor + "15", borderColor: numericLevelColor + "40" }]
+                            : [neu.raisedSm, { backgroundColor: colors.surfaceContainerLow }],
+                        ]}
+                        onPress={() => setLevelPickerSport(sport)}
+                      >
+                        {currentNumericLevel ? (
+                          <>
+                            <Ionicons name="star" size={15} color={numericLevelColor} />
+                            <Text style={[styles.levelPickerBtnText, { color: numericLevelColor }]}>{numericLevelLabel}</Text>
+                            <Ionicons name="chevron-back" size={13} color={numericLevelColor + "80"} />
+                          </>
+                        ) : (
+                          <>
+                            <Ionicons name="trophy-outline" size={15} color={sportDef.color + "80"} />
+                            <Text style={[styles.levelPickerBtnText, { color: sportDef.color + "80" }]}>اضغط لاختيار مستواك</Text>
+                            <Ionicons name="chevron-back" size={13} color={sportDef.color + "60"} />
+                          </>
+                        )}
+                      </Pressable>
+                    ) : (
+                      <View style={[styles.segmentedControl, neu.inset, { backgroundColor: colors.surfaceContainerHigh }]}>
+                        {LEVELS.map((lv) => (
+                          <Pressable
+                            key={lv}
+                            onPress={() => setEditLevels((prev) => ({ ...prev, [sport]: lv }))}
+                            style={[
+                              styles.segmentBtn,
+                              currentLevel === lv && [neu.raisedSm, { backgroundColor: colors.surfaceContainerLow }],
+                            ]}
+                          >
+                            <Text style={[styles.segmentBtnText, { color: currentLevel === lv ? sportDef.color : colors.mutedForeground }]}>
+                              {lv}
+                            </Text>
+                          </Pressable>
+                        ))}
+                      </View>
+                    )}
                     {sportPositions.length > 0 && (
                       <>
                         <Text style={[styles.inputLabel, { color: colors.mutedForeground, marginTop: 8, marginBottom: 4 }]}>المركز</Text>
@@ -690,6 +746,19 @@ export default function SettingsScreen() {
           </View>
         </KeyboardAvoidingView>
       </Modal>
+
+      {levelPickerSport && (levelPickerSport === "padel" || levelPickerSport === "tennis") && (
+        <LevelPickerSheet
+          visible={!!levelPickerSport}
+          sport={levelPickerSport}
+          currentValue={editNumericLevels[levelPickerSport] ?? null}
+          onClose={() => setLevelPickerSport(null)}
+          onConfirm={(value) => {
+            setEditNumericLevels((prev) => ({ ...prev, [levelPickerSport]: value }));
+            setEditLevels((prev) => ({ ...prev, [levelPickerSport]: numericToSkillLevel(value) }));
+          }}
+        />
+      )}
 
       <Modal
         visible={legalVisible}
@@ -999,6 +1068,22 @@ const styles = StyleSheet.create({
   segmentBtnText: {
     fontSize: 13,
     fontFamily: "Cairo_700Bold",
+  },
+  levelPickerBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    paddingHorizontal: 14,
+    paddingVertical: 13,
+    borderRadius: 50,
+    borderWidth: 1,
+    borderColor: "transparent",
+  },
+  levelPickerBtnText: {
+    flex: 1,
+    fontSize: 14,
+    fontFamily: "Cairo_600SemiBold",
+    textAlign: "right",
   },
   reminderChips: {
     flexDirection: "row",

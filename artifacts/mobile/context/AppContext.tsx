@@ -6,6 +6,7 @@ import { router } from "expo-router";
 
 export type SportType = "football" | "padel" | "tennis";
 export type SkillLevel = "مبتدئ" | "متوسط" | "محترف";
+export type NumericSkillLevel = number;
 export type AttendanceStatus = "pending" | "present" | "absent";
 export type PaymentStatus = "pending" | "paid";
 export type MatchStatus = "upcoming" | "today" | "completed" | "cancelled";
@@ -15,6 +16,7 @@ export type SessionType = "match" | "training";
 export interface SportProfile {
   sport: SportType;
   skillLevel: SkillLevel;
+  skillLevelNumeric?: number | null;
   position: string[];
 }
 
@@ -269,11 +271,13 @@ function hydrateUserFromProfile(prev: Player, profile: ApiUserProfile): Player {
         : isValidSkillLevel(profile.skillLevel)
           ? profile.skillLevel
           : sportProfiles[sport]?.skillLevel ?? "متوسط";
+      const rawSkillLevelNumeric = serverSp?.skillLevelNumeric;
+      const skillLevelNumeric = typeof rawSkillLevelNumeric === "number" ? rawSkillLevelNumeric : sportProfiles[sport]?.skillLevelNumeric ?? null;
       const rawPosition = serverSp?.position || "";
       const position: string[] = rawPosition
         ? rawPosition.split(",").map((p: string) => p.trim()).filter(Boolean)
         : sportProfiles[sport]?.position ?? [];
-      sportProfiles[sport] = { sport, skillLevel, position };
+      sportProfiles[sport] = { sport, skillLevel, skillLevelNumeric, position };
     }
     for (const sport of (Object.keys(sportProfiles) as SportType[])) {
       if (!serverSports.includes(sport)) {

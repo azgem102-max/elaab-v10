@@ -158,7 +158,7 @@ router.patch("/users/me", requireAuth, async (req: AuthRequest, res: Response) =
     avatarUrl?: string | null;
     sports?: string[];
     skillLevel?: string;
-    sportProfiles?: Record<string, { sport: string; skillLevel: string; position: string }>;
+    sportProfiles?: Record<string, { sport: string; skillLevel: string; skillLevelNumeric?: number | null; position: string }>;
   };
 
   const updates: Record<string, unknown> = {};
@@ -210,6 +210,10 @@ router.patch("/users/me", requireAuth, async (req: AuthRequest, res: Response) =
       if (!VALID_SPORTS.includes(key)) return true;
       if (typeof val !== "object" || val === null) return true;
       if (val.skillLevel !== undefined && !VALID_SKILL_LEVELS.includes(val.skillLevel)) return true;
+      if (val.skillLevelNumeric !== undefined && val.skillLevelNumeric !== null) {
+        const maxNumeric = key === "padel" ? 6.0 : 7.0;
+        if (typeof val.skillLevelNumeric !== "number" || val.skillLevelNumeric < 1.0 || val.skillLevelNumeric > maxNumeric) return true;
+      }
       if (val.position !== undefined && (typeof val.position !== "string" || val.position.length > 200)) return true;
       return false;
     });
