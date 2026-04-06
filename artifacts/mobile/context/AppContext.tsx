@@ -8,7 +8,7 @@ export type SportType = "football" | "padel" | "tennis";
 export type SkillLevel = "مبتدئ" | "متوسط" | "محترف";
 export type AttendanceStatus = "pending" | "present" | "absent";
 export type PaymentStatus = "pending" | "paid";
-export type MatchStatus = "upcoming" | "today" | "completed";
+export type MatchStatus = "upcoming" | "today" | "completed" | "cancelled";
 export type RatingType = "artist" | "rock" | "bolt";
 export type SessionType = "match" | "training";
 

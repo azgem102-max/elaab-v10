@@ -358,6 +358,12 @@ export default function MatchDetailsScreen() {
                 <Text style={styles.sportTagText}>منتهية</Text>
               </View>
             )}
+            {match.status === "cancelled" && (
+              <View style={[styles.sportTag, { backgroundColor: "#EF444430" }]}>
+                <Ionicons name="close-circle" size={12} color="#fff" />
+                <Text style={styles.sportTagText}>ملغاة</Text>
+              </View>
+            )}
             <View style={[styles.sportTag, { backgroundColor: "#ffffff25" }]}>
               <Text style={styles.sportTagText}>{sportLabel(match.sport)}</Text>
             </View>
@@ -623,7 +629,7 @@ export default function MatchDetailsScreen() {
               <Text style={[styles.organizerToolsTitle, { color: colors.primary }]}>أدوات المنظّم</Text>
             </View>
 
-            {match.status !== "completed" && (
+            {match.status !== "completed" && match.status !== "cancelled" && (
               <SurfaceCard elevated style={{ backgroundColor: theme.cardBackground, ...theme.containerStyle, gap: 8 }}>
                 <View style={styles.sectionHeader}>
                   <Ionicons name="wallet-outline" size={18} color={colors.primary} />
@@ -739,7 +745,7 @@ export default function MatchDetailsScreen() {
               )}
             </SurfaceCard>
 
-            {match.status !== "completed" && (
+            {match.status !== "completed" && match.status !== "cancelled" && (
               <>
                 <Pressable
                   style={[styles.organizerActionBtn, { overflow: "hidden" }]}
@@ -798,7 +804,14 @@ export default function MatchDetailsScreen() {
       </ScrollView>
 
       <View style={[styles.stickyFooter, { paddingBottom: botPad + 10, backgroundColor: BG }]}>
-        {match.status === "completed" ? (
+        {match.status === "cancelled" ? (
+          <Pressable style={[styles.footerBtn, { overflow: "hidden" }]} disabled>
+            <View style={[styles.footerBtnGradient, { backgroundColor: "#EF444415" }]}>
+              <Ionicons name="close-circle-outline" size={20} color="#EF4444" />
+              <Text style={[styles.footerBtnText, { color: "#EF4444" }]}>تم إلغاء {sessionLabel}</Text>
+            </View>
+          </Pressable>
+        ) : match.status === "completed" ? (
           <SportGradientButton
             label="تقييم اللاعبين"
             gradientStart={colors.primary}

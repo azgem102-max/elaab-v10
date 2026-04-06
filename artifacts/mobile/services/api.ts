@@ -112,7 +112,7 @@ export class ApiError extends Error {
 }
 
 export type ApiSport = "football" | "padel" | "tennis";
-export type ApiMatchStatus = "upcoming" | "today" | "completed";
+export type ApiMatchStatus = "upcoming" | "today" | "completed" | "cancelled";
 
 export interface ApiMatchPlayer {
   id: string;

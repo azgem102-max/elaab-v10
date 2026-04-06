@@ -36,8 +36,8 @@ export default function MyMatchesScreen() {
   );
 
   const myMatches = matches.filter((m) => m.joinedByCurrentUser);
-  const upcoming = myMatches.filter((m) => m.status !== "completed");
-  const past = myMatches.filter((m) => m.status === "completed");
+  const upcoming = myMatches.filter((m) => m.status !== "completed" && m.status !== "cancelled");
+  const past = myMatches.filter((m) => m.status === "completed" || m.status === "cancelled");
   const organized = myMatches.filter((m) => m.organizerId === currentUserId);
   const displayed = tab === "upcoming" ? upcoming : past;
 

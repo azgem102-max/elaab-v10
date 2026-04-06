@@ -660,7 +660,7 @@ export default function ManageMatchScreen() {
               )}
             </SurfaceCard>
 
-            {match.status !== "completed" && (
+            {match.status !== "completed" && match.status !== "cancelled" && (
               <Pressable
                 style={[
                   styles.completeMatchBtn,
@@ -984,7 +984,7 @@ export default function ManageMatchScreen() {
               </Pressable>
             </SurfaceCard>
 
-            {match.status !== "completed" && (
+            {match.status !== "completed" && match.status !== "cancelled" && (
               <SurfaceCard elevated style={{ backgroundColor: theme.cardBackground, ...theme.containerStyle, gap: 12 }}>
                 <View style={styles.sectionHeader}>
                   <Ionicons name="warning-outline" size={18} color={colors.destructive} />

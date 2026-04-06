@@ -85,7 +85,7 @@ function apiMatchToMatch(item: ApiMatch): Match {
     organizerReliability: item.organizerReliability ?? null,
     players: [],
     playerCount: item.playerCount,
-    status: (item.status as "upcoming" | "today" | "completed") ?? "upcoming",
+    status: (item.status as "upcoming" | "today" | "completed" | "cancelled") ?? "upcoming",
     sessionType: (item.sessionType as "match" | "training") ?? "match",
     matchFormat: (item.matchFormat as "single" | "double" | null) ?? null,
     description: item.description,
@@ -321,7 +321,7 @@ export default function ExploreScreen() {
         }));
 
     let filtered = base
-      .filter((m) => m.status !== "completed")
+      .filter((m) => m.status !== "completed" && m.status !== "cancelled")
       .filter((m) => {
         if (visibilityFilter === "public") return m.isPublic && !m.invitedGroupId;
         if (visibilityFilter === "private") return isPrivateMatch(m);
@@ -398,7 +398,7 @@ export default function ExploreScreen() {
           organizerId: apiMatch?.organizerId ?? "",
           organizerName: apiMatch?.organizerName ?? "",
           organizerReliability: apiMatch?.organizerReliability ?? null,
-          status: (apiMatch?.status as "upcoming" | "today" | "completed") ?? "upcoming",
+          status: (apiMatch?.status as "upcoming" | "today" | "completed" | "cancelled") ?? "upcoming",
           sessionType: (apiMatch?.sessionType as "match" | "training") ?? "match",
           matchFormat: apiMatch?.matchFormat as "single" | "double" | null ?? null,
           description: apiMatch?.description,

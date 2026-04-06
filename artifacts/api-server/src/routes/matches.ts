@@ -27,8 +27,9 @@ function maskPhone(phone: string): string {
   return `${prefix}****${suffix}`;
 }
 
-async function computeMatchStatus(date: string, time: string, storedStatus?: string | null): Promise<"upcoming" | "today" | "completed"> {
+async function computeMatchStatus(date: string, time: string, storedStatus?: string | null): Promise<"upcoming" | "today" | "completed" | "cancelled"> {
   if (storedStatus === "completed") return "completed";
+  if (storedStatus === "cancelled") return "cancelled";
   const matchDate = new Date(`${date}T${time}:00`);
   const now = new Date();
   const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate());

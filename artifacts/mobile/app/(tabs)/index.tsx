@@ -209,6 +209,7 @@ export default function HomeScreen() {
     const base = matches.filter(
       (m) =>
         m.status !== "completed" &&
+        m.status !== "cancelled" &&
         (m.isPublic || m.joinedByCurrentUser || (m.invitedGroupId && myGroupIds.has(m.invitedGroupId))) &&
         (sessionTypeFilter === "all" || m.sessionType === sessionTypeFilter)
     );
@@ -232,7 +233,7 @@ export default function HomeScreen() {
   }, [sort]);
 
   const filterFn = useCallback((m: Match) => {
-    if (m.status === "completed") return false;
+    if (m.status === "completed" || m.status === "cancelled") return false;
     const visible = m.isPublic || m.joinedByCurrentUser || (m.invitedGroupId && myGroupIds.has(m.invitedGroupId));
     if (!visible) return false;
     if (filter !== "all" && m.sport !== filter) return false;

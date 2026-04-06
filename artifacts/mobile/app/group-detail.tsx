@@ -185,7 +185,7 @@ export default function GroupDetailScreen() {
   const isMember = groupSafe.isJoined;
 
   const groupMatchesAll = matches
-    .filter((m) => m.invitedGroupId === id && m.status !== "completed")
+    .filter((m) => m.invitedGroupId === id && m.status !== "completed" && m.status !== "cancelled")
     .sort((a, b) => a.date.getTime() - b.date.getTime());
 
   const groupMatches = groupMatchesAll.slice(0, 5);

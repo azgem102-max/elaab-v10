@@ -576,9 +576,17 @@ export default function ProfileScreen() {
                     {sportLabel(m.sport)} • {formatDate(m.date)} • {m.venue}
                   </Text>
                 </View>
-                <View style={[styles.matchHistoryStatus, { backgroundColor: m.status === "completed" ? colors.primary + "18" : sc.container }]}>
-                  <Text style={[styles.matchHistoryStatusText, { color: m.status === "completed" ? colors.primary : sc.main }]}>
-                    {m.status === "completed" ? "منتهية" : m.status === "today" ? "اليوم" : "قادمة"}
+                <View style={[styles.matchHistoryStatus, {
+                  backgroundColor: m.status === "completed" ? colors.primary + "18"
+                    : m.status === "cancelled" ? "#EF444418"
+                    : sc.container
+                }]}>
+                  <Text style={[styles.matchHistoryStatusText, {
+                    color: m.status === "completed" ? colors.primary
+                      : m.status === "cancelled" ? "#EF4444"
+                      : sc.main
+                  }]}>
+                    {m.status === "completed" ? "منتهية" : m.status === "cancelled" ? "ملغاة" : m.status === "today" ? "اليوم" : "قادمة"}
                   </Text>
                 </View>
               </Pressable>
