@@ -73,7 +73,10 @@ async function autoCompleteMatches(): Promise<void> {
 
       const playerCount = players.length;
 
-      if (playerCount <= 1) {
+      const quorum = Math.max(2, Math.ceil(match.maxPlayers / 2));
+      const underQuorum = playerCount < quorum;
+
+      if (underQuorum) {
         await db
           .update(matchesTable)
           .set({ status: "cancelled", updatedAt: new Date() })
@@ -83,11 +86,14 @@ async function autoCompleteMatches(): Promise<void> {
           match.organizerId,
           "match",
           "تم إلغاء المباراة تلقائياً",
-          `مباراة "${match.title}" لم يكتمل نصابها وتم إلغاؤها`,
+          `مباراة "${match.title}" لم يكتمل نصابها (${playerCount}/${match.maxPlayers}) وتم إلغاؤها`,
           match.id,
         );
 
-        logger.info({ matchId: match.id, title: match.title }, "Match auto-cancelled (under quorum)");
+        logger.info(
+          { matchId: match.id, title: match.title, playerCount, quorum, maxPlayers: match.maxPlayers },
+          "Match auto-cancelled (under quorum)"
+        );
       } else {
         await db
           .update(matchesTable)
