@@ -175,7 +175,7 @@ export default function MyMatchesScreen() {
                   )}
                   <Pressable
                     style={[styles.ratingBtn, neu.raisedSm, { backgroundColor: colors.surfaceContainerLow, marginLeft: "auto" }]}
-                    onPress={() => router.push({ pathname: "/match-details", params: { id: item.id, tab: "rating" } })}
+                    onPress={() => router.push({ pathname: "/post-match-rating", params: { id: item.id } })}
                   >
                     <Ionicons name="star-outline" size={15} color={colors.primary} />
                     <Text style={[styles.ratingBtnText, { color: colors.primary }]}>تقييم المباراة</Text>

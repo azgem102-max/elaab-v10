@@ -20,6 +20,12 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { GlassScreenHeader } from "@/components/glass/GlassScreenHeader";
 import { SportGradientButton } from "@/components/SportGradientButton";
 
+function toYMD(date: Date | string): string {
+  const d = date instanceof Date ? date : new Date(date);
+  d.setHours(0, 0, 0, 0);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+
 const VENUES = ["ملعب الأمير محمد", "أكاديمية بادل الرياض", "نادي التنس الملكي", "ملعب الهلال الصغير", "مركز الشباب الرياضي"];
 const TIMES = ["07:00", "08:00", "09:00", "10:00", "16:00", "17:00", "18:00", "19:00", "20:00", "21:00"];
 
@@ -115,7 +121,8 @@ export default function EditMatchScreen() {
 
   const getInitialDateIndex = () => {
     if (!match) return null;
-    const matchDate = new Date(match.date + "T00:00:00");
+    const matchDate = match.date instanceof Date ? match.date : new Date(match.date);
+    matchDate.setHours(0, 0, 0, 0);
     const today = new Date();
     today.setHours(0, 0, 0, 0);
     const daysDiff = Math.round((matchDate.getTime() - today.getTime()) / (1000 * 60 * 60 * 24));
@@ -174,15 +181,10 @@ export default function EditMatchScreen() {
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     setSaving(true);
 
-    let dateStr: string | undefined;
-    if (selectedDate !== null) {
-      const dateObj = days[selectedDate];
-      dateStr = dateObj
-        ? `${dateObj.getFullYear()}-${String(dateObj.getMonth() + 1).padStart(2, "0")}-${String(dateObj.getDate()).padStart(2, "0")}`
-        : match.date;
-    } else {
-      dateStr = match.date;
-    }
+    const dateStr: string =
+      selectedDate !== null && days[selectedDate]
+        ? toYMD(days[selectedDate]!)
+        : toYMD(match.date);
 
     const ok = await updateMatch(match.id, {
       title: title.trim(),
