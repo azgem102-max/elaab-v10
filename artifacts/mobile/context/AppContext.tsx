@@ -64,6 +64,7 @@ export interface Match {
   invitedGroupId?: string;
   organizerPhone?: string | null;
   organizerPhoneFull?: string | null;
+  hasRated?: boolean;
 }
 
 export interface GroupNextMatch {
@@ -150,6 +151,7 @@ function apiMatchToLocal(m: ApiMatch, existingMatch?: Match): Match {
     invitedGroupId: m.invitedGroupId ?? existing?.invitedGroupId,
     organizerPhone: m.organizerPhone ?? existing?.organizerPhone,
     organizerPhoneFull: m.organizerPhoneFull ?? existing?.organizerPhoneFull,
+    hasRated: m.hasRated ?? existing?.hasRated ?? false,
   };
 }
 
@@ -1108,6 +1110,12 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       });
       throw err;
     }
+
+    setMatches((prev) => {
+      const updated = prev.map((m) => m.id === matchId ? { ...m, hasRated: true } : m);
+      persist({ matches: updated });
+      return updated;
+    });
 
     refreshProfile().catch(() => {});
   }, [persist, refreshProfile]);

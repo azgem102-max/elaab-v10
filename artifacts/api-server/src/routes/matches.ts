@@ -69,6 +69,17 @@ async function buildMatchSummary(match: typeof matchesTable.$inferSelect, curren
     ? playerRows.some((p) => p.userId === currentUserId)
     : false;
 
+  let hasRated = false;
+  if (currentUserId) {
+    const existingRating = await db.query.ratingsTable.findFirst({
+      where: and(
+        eq(ratingsTable.matchId, match.id),
+        eq(ratingsTable.raterId, currentUserId),
+      ),
+    });
+    hasRated = !!existingRating;
+  }
+
   return {
     id: match.id,
     title: match.title,
@@ -93,6 +104,7 @@ async function buildMatchSummary(match: typeof matchesTable.$inferSelect, curren
     description: match.description ?? undefined,
     joinedByCurrentUser,
     invitedGroupId: match.invitedGroupId ?? undefined,
+    hasRated,
   };
 }
 

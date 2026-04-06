@@ -178,13 +178,24 @@ export default function MyMatchesScreen() {
                       </Text>
                     </View>
                   )}
-                  <Pressable
-                    style={[styles.ratingBtn, neu.raisedSm, { backgroundColor: colors.surfaceContainerLow, marginLeft: "auto" }]}
-                    onPress={() => router.push({ pathname: "/post-match-rating", params: { id: item.id } })}
-                  >
-                    <Ionicons name="star-outline" size={15} color={colors.primary} />
-                    <Text style={[styles.ratingBtnText, { color: colors.primary }]}>تقييم المباراة</Text>
-                  </Pressable>
+                  {item.status === "completed" && (
+                    item.hasRated ? (
+                      <View
+                        style={[styles.ratingBtn, { backgroundColor: colors.surfaceContainerLow, marginLeft: "auto", opacity: 0.6 }]}
+                      >
+                        <Ionicons name="checkmark-circle" size={15} color={colors.success} />
+                        <Text style={[styles.ratingBtnText, { color: colors.success }]}>تم التقييم ✓</Text>
+                      </View>
+                    ) : (
+                      <Pressable
+                        style={[styles.ratingBtn, neu.raisedSm, { backgroundColor: colors.surfaceContainerLow, marginLeft: "auto" }]}
+                        onPress={() => router.push({ pathname: "/post-match-rating", params: { id: item.id } })}
+                      >
+                        <Ionicons name="star-outline" size={15} color={colors.primary} />
+                        <Text style={[styles.ratingBtnText, { color: colors.primary }]}>تقييم المباراة</Text>
+                      </Pressable>
+                    )
+                  )}
                 </View>
               )}
             </View>

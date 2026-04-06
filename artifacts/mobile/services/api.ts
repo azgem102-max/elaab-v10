@@ -152,6 +152,7 @@ export interface ApiMatch {
   players?: ApiMatchPlayer[];
   organizerPhone?: string | null;
   organizerPhoneFull?: string | null;
+  hasRated?: boolean;
 }
 
 export interface ApiGroupMember {

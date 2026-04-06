@@ -106,6 +106,7 @@ export default function PostMatchRatingScreen() {
   const [currentIndex, setCurrentIndex] = useState(0);
   const [submitted, setSubmitted] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [alreadyRated, setAlreadyRated] = useState(false);
 
   const confettiAnim = useRef(new Animated.Value(0)).current;
   const successScale = useRef(new Animated.Value(0)).current;
@@ -135,6 +136,9 @@ export default function PostMatchRatingScreen() {
         paymentStatus: p.paymentStatus as PaymentStatus,
         position: p.position,
       }));
+      if (m.hasRated) {
+        setAlreadyRated(true);
+      }
       setApiMatch({
         id: m.id,
         title: m.title,
@@ -156,6 +160,7 @@ export default function PostMatchRatingScreen() {
         matchFormat: m.matchFormat,
         description: m.description,
         invitedGroupId: m.invitedGroupId,
+        hasRated: m.hasRated ?? false,
       });
     }).catch(() => {
       if (!contextMatch) setFetchError(true);
@@ -178,6 +183,26 @@ export default function PostMatchRatingScreen() {
         <Ionicons name="wifi-outline" size={48} color={colors.mutedForeground} />
         <Text style={{ color: colors.onSurface, fontFamily: "Cairo_700Bold", fontSize: 16, textAlign: "center" }}>
           تعذّر تحميل بيانات المباراة
+        </Text>
+        <Pressable
+          onPress={() => router.back()}
+          style={{ backgroundColor: colors.primary, paddingHorizontal: 24, paddingVertical: 12, borderRadius: 24 }}
+        >
+          <Text style={{ color: "#fff", fontFamily: "Cairo_700Bold", fontSize: 14 }}>العودة</Text>
+        </Pressable>
+      </View>
+    );
+  }
+
+  if (alreadyRated || match.hasRated) {
+    return (
+      <View style={{ flex: 1, alignItems: "center", justifyContent: "center", gap: 16, paddingHorizontal: 32, backgroundColor: "transparent" }}>
+        <Ionicons name="checkmark-circle" size={56} color={colors.success} />
+        <Text style={{ color: colors.onSurface, fontFamily: "Cairo_700Bold", fontSize: 18, textAlign: "center" }}>
+          لقد قيّمت هذه المباراة مسبقاً
+        </Text>
+        <Text style={{ color: colors.mutedForeground, fontFamily: "Cairo_400Regular", fontSize: 14, textAlign: "center" }}>
+          شكراً على مساهمتك في بناء مجتمع رياضي موثوق
         </Text>
         <Pressable
           onPress={() => router.back()}
