@@ -32,20 +32,6 @@ const TYPE_ICONS = {
   system: "notifications-outline" as const,
 };
 
-const TYPE_COLORS = {
-  match: "#2E7D32",
-  group: "#0277BD",
-  rating: "#6A1B9A",
-  system: "#546E7A",
-};
-
-const TYPE_BG = {
-  match: "#E8F5E9",
-  group: "#E3F2FD",
-  rating: "#F3E5F5",
-  system: "#ECEFF1",
-};
-
 function timeAgo(date: Date): string {
   const diff = Date.now() - date.getTime();
   const mins = Math.floor(diff / 60000);
@@ -111,6 +97,12 @@ export default function NotificationsScreen() {
   const unread = visibleNotifications.filter((n) => !n.isRead).length;
   const sections = groupNotifications(visibleNotifications);
 
+  const fadeAnim = useRef(new Animated.Value(0)).current;
+
+  useEffect(() => {
+    Animated.timing(fadeAnim, { toValue: 1, duration: 320, useNativeDriver: true }).start();
+  }, []);
+
   useEffect(() => {
     setIsLoading(true);
     refreshNotifications().finally(() => setIsLoading(false));
@@ -126,7 +118,7 @@ export default function NotificationsScreen() {
   }, []);
 
   return (
-    <View style={[styles.container, { backgroundColor: "transparent" }]}>
+    <Animated.View style={[styles.container, { backgroundColor: "transparent", opacity: fadeAnim }]}>
       <GlassScreenHeader style={{ paddingTop: topPad + 8, paddingHorizontal: 20, paddingBottom: 8 }}>
         <View style={styles.headerRow}>
           <Pressable
@@ -204,7 +196,7 @@ export default function NotificationsScreen() {
           )}
         />
       )}
-    </View>
+    </Animated.View>
   );
 }
 
@@ -218,31 +210,36 @@ function NotificationItem({
   onDismiss: () => void;
 }) {
   const colors = useColors();
-  const iconColor = TYPE_COLORS[notif.type];
-  const iconBg = TYPE_BG[notif.type];
+
+  const typeColor = {
+    match: colors.primary,
+    group: colors.secondary,
+    rating: colors.warning,
+    system: colors.mutedForeground,
+  }[notif.type];
+
+  const typeIconBg = {
+    match: colors.primary + "18",
+    group: colors.secondary + "18",
+    rating: colors.warning + "18",
+    system: colors.mutedForeground + "18",
+  }[notif.type];
+
   const hasLink = !!notif.linkedId;
 
   const translateX = useRef(new Animated.Value(0)).current;
   const itemHeight = useRef(new Animated.Value(1)).current;
   const itemOpacity = useRef(new Animated.Value(1)).current;
-  const bgAnim = useRef(new Animated.Value(notif.isRead ? 0 : 1)).current;
   const dotOpacity = useRef(new Animated.Value(notif.isRead ? 0 : 1)).current;
   const prevIsRead = useRef(notif.isRead);
 
   useEffect(() => {
     if (!prevIsRead.current && notif.isRead) {
-      Animated.parallel([
-        Animated.timing(bgAnim, {
-          toValue: 0,
-          duration: 400,
-          useNativeDriver: false,
-        }),
-        Animated.timing(dotOpacity, {
-          toValue: 0,
-          duration: 250,
-          useNativeDriver: true,
-        }),
-      ]).start();
+      Animated.timing(dotOpacity, {
+        toValue: 0,
+        duration: 250,
+        useNativeDriver: true,
+      }).start();
     }
     prevIsRead.current = notif.isRead;
   }, [notif.isRead]);
@@ -303,11 +300,6 @@ function NotificationItem({
     })
   ).current;
 
-  const animatedBg = bgAnim.interpolate({
-    inputRange: [0, 1],
-    outputRange: [BG, colors.surfaceContainerLow ?? "#F0F4FF"],
-  });
-
   const swipeDeleteOpacity = translateX.interpolate({
     inputRange: [-SWIPE_THRESHOLD, -SWIPE_THRESHOLD * 0.5, 0],
     outputRange: [1, 0.5, 0],
@@ -332,7 +324,7 @@ function NotificationItem({
       ]}
     >
       <Animated.View
-        style={[styles.deleteBackground, { opacity: swipeDeleteOpacity }]}
+        style={[styles.deleteBackground, { backgroundColor: colors.destructive, opacity: swipeDeleteOpacity }]}
         pointerEvents="none"
       >
         <Ionicons name="trash-outline" size={22} color="#fff" />
@@ -344,22 +336,28 @@ function NotificationItem({
         {...panResponder.panHandlers}
       >
         <Pressable onPress={onPress}>
-          <Animated.View
+          <View
             style={[
               styles.notifCard,
-              notif.isRead ? neu.raisedSm : neu.raised,
-              { backgroundColor: animatedBg },
-              !notif.isRead && styles.unreadCardBorder,
+              neu.raisedSm,
+              { backgroundColor: BG },
             ]}
           >
+            <View
+              style={[
+                styles.typeStrip,
+                { backgroundColor: typeColor },
+              ]}
+            />
+
             <Animated.View
-              style={[styles.unreadDot, { backgroundColor: colors.primary, opacity: dotOpacity }]}
+              style={[styles.unreadDot, { backgroundColor: typeColor, opacity: dotOpacity }]}
               pointerEvents="none"
             />
 
             <View style={styles.notifContent}>
-              <View style={[styles.notifIcon, { backgroundColor: iconBg }]}>
-                <Ionicons name={TYPE_ICONS[notif.type]} size={20} color={iconColor} />
+              <View style={[styles.notifIcon, { backgroundColor: typeIconBg }]}>
+                <Ionicons name={TYPE_ICONS[notif.type]} size={20} color={typeColor} />
               </View>
 
               <View style={styles.notifTextCol}>
@@ -398,14 +396,14 @@ function NotificationItem({
                     </View>
                   )}
                   {!notif.isRead && (
-                    <View style={[styles.unreadLabel, { backgroundColor: colors.primary + "15" }]}>
-                      <Text style={[styles.unreadLabelText, { color: colors.primary }]}>جديد</Text>
+                    <View style={[styles.unreadLabel, { backgroundColor: typeColor + "18" }]}>
+                      <Text style={[styles.unreadLabelText, { color: typeColor }]}>جديد</Text>
                     </View>
                   )}
                 </View>
               </View>
             </View>
-          </Animated.View>
+          </View>
         </Pressable>
       </Animated.View>
     </Animated.View>
@@ -503,7 +501,6 @@ const styles = StyleSheet.create({
     top: 0,
     bottom: 0,
     right: 0,
-    backgroundColor: "#E53935",
     borderRadius: 20,
     flexDirection: "row",
     alignItems: "center",
@@ -521,24 +518,30 @@ const styles = StyleSheet.create({
   notifCard: {
     borderRadius: 20,
     padding: 14,
+    paddingRight: 18,
     position: "relative",
     overflow: "hidden",
     zIndex: 1,
   },
-  unreadCardBorder: {
-    borderRightWidth: 3,
-    borderRightColor: "#1565C0",
+  typeStrip: {
+    position: "absolute",
+    top: 0,
+    right: 0,
+    bottom: 0,
+    width: 4,
+    borderTopRightRadius: 20,
+    borderBottomRightRadius: 20,
   },
   unreadDot: {
     position: "absolute",
     top: 14,
-    right: 14,
+    left: 14,
     width: 10,
     height: 10,
     borderRadius: 5,
     zIndex: 2,
     borderWidth: 1.5,
-    borderColor: "#fff",
+    borderColor: BG,
   },
   notifContent: {
     flexDirection: "row",
