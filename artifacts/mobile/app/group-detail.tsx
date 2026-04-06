@@ -668,7 +668,21 @@ export default function GroupDetailScreen() {
             keyboardVerticalOffset={120}
           >
             <View style={[styles.section, neu.raised, { backgroundColor: BG, minHeight: 320 }]}>
-              <Text style={[styles.sectionTitle, { color: colors.onSurface }]}>دردشة المجموعة</Text>
+              <View style={styles.sectionHeaderRow}>
+                <Pressable
+                  style={[styles.expandChatBtn, { backgroundColor: sc + "15" }]}
+                  onPress={() =>
+                    router.push({
+                      pathname: "/group-chat",
+                      params: { groupId: groupSafe.id, groupName: groupSafe.name, sport: groupSafe.sport },
+                    })
+                  }
+                >
+                  <Ionicons name="expand-outline" size={14} color={sc} />
+                  <Text style={[styles.expandChatBtnText, { color: sc }]}>شاشة كاملة</Text>
+                </Pressable>
+                <Text style={[styles.sectionTitle, { color: colors.onSurface }]}>دردشة المجموعة</Text>
+              </View>
 
               {!isMember ? (
                 <View style={styles.chatEmpty}>
@@ -1283,4 +1297,7 @@ const styles = StyleSheet.create({
   chatInputRow: { flexDirection: "row", alignItems: "center", borderRadius: 28, paddingHorizontal: 8, paddingVertical: 6, gap: 8, marginTop: 8 },
   chatInput: { flex: 1, fontSize: 14, paddingHorizontal: 12, paddingVertical: 8 },
   chatSendBtn: { width: 38, height: 38, borderRadius: 19, alignItems: "center", justifyContent: "center" },
+
+  expandChatBtn: { flexDirection: "row", alignItems: "center", gap: 5, paddingHorizontal: 10, paddingVertical: 5, borderRadius: 50 },
+  expandChatBtnText: { fontFamily: "Cairo_600SemiBold", fontSize: 12 },
 });
