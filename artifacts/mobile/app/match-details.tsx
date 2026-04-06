@@ -326,7 +326,8 @@ export default function MatchDetailsScreen() {
   function handleJoin() {
     if (!match) return;
     if (match.isPublic) {
-      setSelectedPosition(user?.sportProfiles[match.sport]?.position ?? null);
+      const posArr = user?.sportProfiles[match.sport]?.position ?? [];
+      setSelectedPosition(posArr.length > 0 ? posArr[0] : null);
       setShowPositionPicker(true);
     } else {
       executeJoin();

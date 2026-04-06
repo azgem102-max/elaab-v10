@@ -769,7 +769,7 @@ export default function HomeScreen() {
           visible={!!pickerMatch}
           sport={pickerMatch.sport}
           sportAccentColor={sportColor(pickerMatch.sport, colors)}
-          initialPosition={user?.sportProfiles?.[pickerMatch.sport]?.position ?? null}
+          initialPosition={(user?.sportProfiles?.[pickerMatch.sport]?.position ?? [])[0] ?? null}
           loading={joiningLoading}
           onClose={() => setPickerMatch(null)}
           onConfirm={async (position) => {

@@ -75,9 +75,9 @@ export default function ProfileSetupScreen() {
       return;
     }
     setSaving(true);
-    const sportProfiles: Partial<Record<SportType, { sport: SportType; skillLevel: SkillLevel; position: string }>> = {};
+    const sportProfiles: Partial<Record<SportType, { sport: SportType; skillLevel: SkillLevel; position: string[] }>> = {};
     selectedSports.forEach((s) => {
-      sportProfiles[s] = { sport: s, skillLevel: skillLevels[s]!, position: "" };
+      sportProfiles[s] = { sport: s, skillLevel: skillLevels[s]!, position: [] };
     });
     const savedUserId = await getSavedUserId();
 

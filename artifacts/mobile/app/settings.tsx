@@ -110,7 +110,7 @@ export default function SettingsScreen() {
   const [editNickname, setEditNickname] = useState(user?.nickname ?? "");
   const [nicknameFocused, setNicknameFocused] = useState(false);
   const [editLevels, setEditLevels] = useState<Partial<Record<SportType, SkillLevel>>>({});
-  const [editPositions, setEditPositions] = useState<Partial<Record<SportType, string>>>({});
+  const [editPositions, setEditPositions] = useState<Partial<Record<SportType, string[]>>>({});
   const [editSports, setEditSports] = useState<SportType[]>(user?.sports ?? []);
   const [editAvatarUri, setEditAvatarUri] = useState<string | null>(user?.avatarUri ?? null);
   const [avatarUploading, setAvatarUploading] = useState(false);
@@ -192,10 +192,10 @@ export default function SettingsScreen() {
     const sports = user?.sports ?? [];
     setEditSports(sports);
     const levels: Partial<Record<SportType, SkillLevel>> = {};
-    const positions: Partial<Record<SportType, string>> = {};
+    const positions: Partial<Record<SportType, string[]>> = {};
     for (const s of sports) {
       levels[s] = user?.sportProfiles[s]?.skillLevel ?? "متوسط";
-      positions[s] = user?.sportProfiles[s]?.position ?? "";
+      positions[s] = user?.sportProfiles[s]?.position ?? [];
     }
     setEditLevels(levels);
     setEditPositions(positions);
@@ -252,7 +252,7 @@ export default function SettingsScreen() {
         return next;
       } else {
         setEditLevels((lv) => ({ ...lv, [sport]: user?.sportProfiles[sport]?.skillLevel ?? "متوسط" }));
-        setEditPositions((pos) => ({ ...pos, [sport]: user?.sportProfiles[sport]?.position ?? "" }));
+        setEditPositions((pos) => ({ ...pos, [sport]: user?.sportProfiles[sport]?.position ?? [] }));
         return [...prev, sport];
       }
     });
@@ -264,7 +264,7 @@ export default function SettingsScreen() {
     const updatedProfiles: Partial<Record<SportType, import("@/context/AppContext").SportProfile>> = {};
     for (const sport of editSports) {
       const skillLevel = editLevels[sport] ?? user.sportProfiles[sport]?.skillLevel ?? "متوسط";
-      const position = editPositions[sport] ?? user.sportProfiles[sport]?.position ?? "";
+      const position = editPositions[sport] ?? user.sportProfiles[sport]?.position ?? [];
       updatedProfiles[sport] = { sport, skillLevel, position };
     }
     const apiSportProfiles: Record<string, { sport: string; skillLevel: string; position: string }> = {};
@@ -272,7 +272,7 @@ export default function SettingsScreen() {
       apiSportProfiles[sport] = {
         sport,
         skillLevel: updatedProfiles[sport]!.skillLevel,
-        position: updatedProfiles[sport]!.position,
+        position: (updatedProfiles[sport]!.position as string[]).join(","),
       };
     }
     const primaryLevel = editSports.length > 0
@@ -296,7 +296,10 @@ export default function SettingsScreen() {
             const skillLevel = serverSp?.skillLevel && ["مبتدئ", "متوسط", "محترف"].includes(serverSp.skillLevel)
               ? (serverSp.skillLevel as SkillLevel)
               : mergedProfiles[sport]?.skillLevel ?? primaryLevel;
-            const position = serverSp?.position ?? mergedProfiles[sport]?.position ?? "";
+            const rawPos = serverSp?.position ?? "";
+            const position: string[] = rawPos
+              ? rawPos.split(",").map((p: string) => p.trim()).filter(Boolean)
+              : mergedProfiles[sport]?.position ?? [];
             mergedProfiles[sport] = { sport, skillLevel, position };
           }
           for (const sport of (Object.keys(mergedProfiles) as SportType[])) {
@@ -614,7 +617,7 @@ export default function SettingsScreen() {
                 const sportDef = SPORTS.find((s) => s.key === sport);
                 if (!sportDef) return null;
                 const currentLevel = editLevels[sport] ?? "متوسط";
-                const currentPosition = editPositions[sport] ?? "";
+                const currentPositions = editPositions[sport] ?? [];
                 const sportPositions = SPORT_POSITIONS[sport] ?? [];
                 return (
                   <View key={sport} style={{ marginTop: 16, gap: 8 }}>
@@ -644,11 +647,17 @@ export default function SettingsScreen() {
                         <Text style={[styles.inputLabel, { color: colors.mutedForeground, marginTop: 8, marginBottom: 4 }]}>المركز</Text>
                         <View style={[styles.chipsRow]}>
                           {sportPositions.map((pos) => {
-                            const selected = currentPosition === pos.key;
+                            const selected = currentPositions.includes(pos.key);
                             return (
                               <Pressable
                                 key={pos.key}
-                                onPress={() => setEditPositions((prev) => ({ ...prev, [sport]: pos.key }))}
+                                onPress={() => setEditPositions((prev) => {
+                                  const arr = prev[sport] ?? [];
+                                  const next = arr.includes(pos.key)
+                                    ? arr.filter((p) => p !== pos.key)
+                                    : [...arr, pos.key];
+                                  return { ...prev, [sport]: next };
+                                })}
                                 style={[
                                   styles.sportChip,
                                   selected ? [neu.inset, { backgroundColor: sportDef.bg }] : [neu.raisedSm, { backgroundColor: colors.surfaceContainerLow }],

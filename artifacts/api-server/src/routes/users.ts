@@ -210,7 +210,7 @@ router.patch("/users/me", requireAuth, async (req: AuthRequest, res: Response) =
       if (!VALID_SPORTS.includes(key)) return true;
       if (typeof val !== "object" || val === null) return true;
       if (val.skillLevel !== undefined && !VALID_SKILL_LEVELS.includes(val.skillLevel)) return true;
-      if (val.position !== undefined && (typeof val.position !== "string" || val.position.length > 100)) return true;
+      if (val.position !== undefined && (typeof val.position !== "string" || val.position.length > 200)) return true;
       return false;
     });
     if (invalidEntry) {

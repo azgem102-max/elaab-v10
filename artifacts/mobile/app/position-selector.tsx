@@ -295,7 +295,7 @@ export default function PositionSelectorScreen() {
       apiSportProfiles[s] = {
         sport: s,
         skillLevel: sp?.skillLevel ?? "متوسط",
-        position: sp?.position ?? "",
+        position: (sp?.position ?? []).join(","),
       };
     });
     let saved = true;
@@ -327,12 +327,11 @@ export default function PositionSelectorScreen() {
       if (user) {
         const updatedProfiles = { ...user.sportProfiles };
         sports.forEach((s) => {
-          const posArr = positions[s];
-          const posStr = posArr ? posArr.join(",") : "";
+          const posArr = positions[s] ?? [];
           if (updatedProfiles[s]) {
-            updatedProfiles[s] = { ...updatedProfiles[s]!, position: posStr };
-          } else if (posArr && posArr.length > 0) {
-            updatedProfiles[s] = { sport: s, skillLevel: "متوسط", position: posStr };
+            updatedProfiles[s] = { ...updatedProfiles[s]!, position: posArr };
+          } else if (posArr.length > 0) {
+            updatedProfiles[s] = { sport: s, skillLevel: "متوسط", position: posArr };
           }
         });
         const updatedUser: Player = { ...user, sportProfiles: updatedProfiles };

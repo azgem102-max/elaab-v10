@@ -15,7 +15,7 @@ export type SessionType = "match" | "training";
 export interface SportProfile {
   sport: SportType;
   skillLevel: SkillLevel;
-  position: string;
+  position: string[];
 }
 
 export interface Player {
@@ -238,6 +238,21 @@ function isValidSkillLevel(value: string | null | undefined): value is SkillLeve
   return typeof value === "string" && VALID_SKILL_LEVELS.includes(value as SkillLevel);
 }
 
+function migrateUserPositions(user: Player): Player {
+  const sportProfiles = { ...user.sportProfiles };
+  for (const sport of Object.keys(sportProfiles) as SportType[]) {
+    const sp = sportProfiles[sport];
+    if (sp && !Array.isArray(sp.position)) {
+      const raw = sp.position as unknown as string;
+      sportProfiles[sport] = {
+        ...sp,
+        position: raw ? raw.split(",").map((p) => p.trim()).filter(Boolean) : [],
+      };
+    }
+  }
+  return { ...user, sportProfiles };
+}
+
 function hydrateUserFromProfile(prev: Player, profile: ApiUserProfile): Player {
   const serverSports = (profile.sports ?? []).filter(
     (s): s is SportType => ["football", "padel", "tennis"].includes(s)
@@ -254,7 +269,10 @@ function hydrateUserFromProfile(prev: Player, profile: ApiUserProfile): Player {
         : isValidSkillLevel(profile.skillLevel)
           ? profile.skillLevel
           : sportProfiles[sport]?.skillLevel ?? "متوسط";
-      const position = serverSp?.position || sportProfiles[sport]?.position || "";
+      const rawPosition = serverSp?.position || "";
+      const position: string[] = rawPosition
+        ? rawPosition.split(",").map((p: string) => p.trim()).filter(Boolean)
+        : sportProfiles[sport]?.position ?? [];
       sportProfiles[sport] = { sport, skillLevel, position };
     }
     for (const sport of (Object.keys(sportProfiles) as SportType[])) {
@@ -305,7 +323,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
             groups?: Group[];
             notifications?: Notification[];
           };
-          if (saved.user) setUserState(saved.user);
+          if (saved.user) setUserState(migrateUserPositions(saved.user));
           if (saved.isOnboarded) setIsOnboarded(saved.isOnboarded);
           if (saved.matches) {
             setMatches(saved.matches.map((m) => ({ ...m, date: new Date(m.date), sessionType: m.sessionType ?? "match" })));
@@ -543,7 +561,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       });
       if (conflict) return { success: false, conflict };
 
-      const pos = position ?? user.sportProfiles[targetMatch.sport]?.position ?? null;
+      const profilePositions = user.sportProfiles[targetMatch.sport]?.position ?? [];
+      const pos = position ?? (profilePositions.length > 0 ? profilePositions[0] : null);
       const newPlayer = makeMatchPlayer(user, pos ?? "لاعب", "pending", "pending");
       setMatches((prev) => {
         const updated = prev.map((m) =>
@@ -623,7 +642,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         setMatches((prev) => {
           const rolled = prev.map((m) => {
             if (m.id !== matchId || !user) return m;
-            const pos = user.sportProfiles[match.sport]?.position ?? "لاعب";
+            const posArr = user.sportProfiles[match.sport]?.position ?? [];
+            const pos = posArr.length > 0 ? posArr[0] : "لاعب";
             return { ...m, players: [...m.players, makeMatchPlayer(user, pos, "pending", "pending")], joinedByCurrentUser: true };
           });
           persist({ matches: rolled });
@@ -665,7 +685,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     const newMatch: Match = {
       ...match,
       id: tempId,
-      players: [makeMatchPlayer(user, user.sportProfiles[match.sport]?.position ?? "لاعب", "pending", "pending")],
+      players: [makeMatchPlayer(user, (user.sportProfiles[match.sport]?.position ?? [])[0] ?? "لاعب", "pending", "pending")],
       joinedByCurrentUser: true,
     };
     setMatches((prev) => {

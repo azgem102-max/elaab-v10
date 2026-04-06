@@ -436,8 +436,8 @@ export default function ProfileScreen() {
                 <View style={[styles.sportDot, { backgroundColor: sc.main }]} />
                 <View style={styles.sportPillContent}>
                   <Text style={[styles.sportPillName, { color: sc.main }]}>{sportLabel(sport)}</Text>
-                  {profile?.position ? (
-                    <Text style={[styles.sportPillPos, { color: sc.main + "99" }]}>{profile.position}</Text>
+                  {profile?.position && profile.position.length > 0 ? (
+                    <Text style={[styles.sportPillPos, { color: sc.main + "99" }]}>{profile.position.join("، ")}</Text>
                   ) : null}
                 </View>
               </View>
@@ -601,7 +601,7 @@ export default function ProfileScreen() {
                     <Text style={[styles.sportCardName, { color: sc.main }]}>{sportLabel(sport)}</Text>
                     {profile ? (
                       <>
-                        <Text style={[styles.sportCardPos, { color: colors.onSurface }]}>{profile.position}</Text>
+                        <Text style={[styles.sportCardPos, { color: colors.onSurface }]}>{(profile.position ?? []).join("، ")}</Text>
                         <View style={[styles.levelBadge, { backgroundColor: sc.main + "20" }]}>
                           <Text style={[styles.levelBadgeText, { color: sc.main }]}>{profile.skillLevel}</Text>
                         </View>

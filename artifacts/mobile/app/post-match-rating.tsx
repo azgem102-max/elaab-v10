@@ -600,7 +600,8 @@ function PlayerRatingCard({
 }) {
   const relColor = reliabilityColor(player.reliability, colors);
   const selectedOpt = selected ? RATING_OPTIONS.find((o) => o.key === selected) ?? null : null;
-  const position = player.position || (player.sportProfiles[match.sport]?.position ?? "لاعب");
+  const sportPosArr = player.sportProfiles[match.sport]?.position ?? [];
+  const position = player.position || (sportPosArr.length > 0 ? sportPosArr[0] : "لاعب");
 
   return (
     <SurfaceCard elevated style={styles.playerCard}>
