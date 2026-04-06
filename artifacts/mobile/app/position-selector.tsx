@@ -58,6 +58,183 @@ const POSITIONS: Record<SportType, PositionDef[]> = {
   ],
 };
 
+function PadelCourt({
+  selectedPositions,
+  onToggle,
+  color,
+}: {
+  selectedPositions: string[];
+  onToggle: (key: string) => void;
+  color: string;
+}) {
+  const rightSelected = selectedPositions.includes("يمين");
+  const leftSelected = selectedPositions.includes("يسار");
+
+  return (
+    <View style={courtStyles.wrapper}>
+      <View style={courtStyles.court}>
+        <View style={courtStyles.opponentHalf}>
+          <View style={courtStyles.opponentNet} />
+          <View style={courtStyles.opponentDivider} />
+          <Text style={courtStyles.opponentLabel}>الخصم</Text>
+        </View>
+
+        <View style={courtStyles.netRow}>
+          <View style={courtStyles.netLine} />
+          <View style={courtStyles.netPost} />
+          <View style={courtStyles.netPost} />
+          <View style={courtStyles.netLine} />
+        </View>
+
+        <View style={courtStyles.playerHalf}>
+          <Pressable
+            style={[
+              courtStyles.zone,
+              courtStyles.zoneLeft,
+              leftSelected
+                ? { backgroundColor: color + "30", borderColor: color, borderWidth: 2.5 }
+                : { backgroundColor: "#F8F9FA", borderColor: "#DEE2E6", borderWidth: 1.5 },
+            ]}
+            onPress={() => onToggle("يسار")}
+          >
+            {leftSelected && (
+              <View style={[courtStyles.checkBadge, { backgroundColor: color }]}>
+                <Ionicons name="checkmark" size={12} color="#fff" />
+              </View>
+            )}
+            <Ionicons
+              name="person"
+              size={22}
+              color={leftSelected ? color : "#ADB5BD"}
+            />
+            <Text style={[courtStyles.zoneLabel, { color: leftSelected ? color : "#6C757D" }]}>
+              الأيسر
+            </Text>
+          </Pressable>
+
+          <View style={courtStyles.halfDivider} />
+
+          <Pressable
+            style={[
+              courtStyles.zone,
+              courtStyles.zoneRight,
+              rightSelected
+                ? { backgroundColor: color + "30", borderColor: color, borderWidth: 2.5 }
+                : { backgroundColor: "#F8F9FA", borderColor: "#DEE2E6", borderWidth: 1.5 },
+            ]}
+            onPress={() => onToggle("يمين")}
+          >
+            {rightSelected && (
+              <View style={[courtStyles.checkBadge, { backgroundColor: color }]}>
+                <Ionicons name="checkmark" size={12} color="#fff" />
+              </View>
+            )}
+            <Ionicons
+              name="person"
+              size={22}
+              color={rightSelected ? color : "#ADB5BD"}
+            />
+            <Text style={[courtStyles.zoneLabel, { color: rightSelected ? color : "#6C757D" }]}>
+              الأيمن
+            </Text>
+          </Pressable>
+        </View>
+      </View>
+      <Text style={courtStyles.hint}>اضغط لاختيار جانبك — يمكن اختيار الاثنين</Text>
+    </View>
+  );
+}
+
+const courtStyles = StyleSheet.create({
+  wrapper: { alignItems: "center", gap: 12 },
+  court: {
+    width: "100%",
+    maxWidth: 320,
+    borderRadius: 16,
+    overflow: "hidden",
+    borderWidth: 2.5,
+    borderColor: "#495057",
+    backgroundColor: "#E8F5E9",
+  },
+  opponentHalf: {
+    height: 90,
+    backgroundColor: "#ECEFF1",
+    alignItems: "center",
+    justifyContent: "center",
+    position: "relative",
+  },
+  opponentNet: {
+    position: "absolute",
+    bottom: 0,
+    left: 0,
+    right: 0,
+    height: 1.5,
+    backgroundColor: "#90A4AE",
+  },
+  opponentDivider: {
+    position: "absolute",
+    top: 0,
+    bottom: 0,
+    left: "50%",
+    width: 1.5,
+    backgroundColor: "#B0BEC5",
+  },
+  opponentLabel: {
+    fontSize: 12,
+    fontFamily: "Cairo_600SemiBold",
+    color: "#90A4AE",
+  },
+  netRow: {
+    height: 14,
+    flexDirection: "row",
+    alignItems: "center",
+    backgroundColor: "#37474F",
+    paddingHorizontal: 0,
+  },
+  netLine: { flex: 1, height: 3, backgroundColor: "#CFD8DC" },
+  netPost: { width: 8, height: 14, backgroundColor: "#546E7A", borderRadius: 2 },
+  playerHalf: {
+    height: 130,
+    flexDirection: "row",
+    backgroundColor: "#C8E6C9",
+  },
+  zone: {
+    flex: 1,
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 6,
+    borderRadius: 0,
+    position: "relative",
+  },
+  zoneLeft: { borderRightWidth: 0 },
+  zoneRight: { borderLeftWidth: 0 },
+  halfDivider: {
+    width: 1.5,
+    alignSelf: "stretch",
+    backgroundColor: "#81C784",
+  },
+  zoneLabel: {
+    fontSize: 13,
+    fontFamily: "Cairo_700Bold",
+  },
+  checkBadge: {
+    position: "absolute",
+    top: 8,
+    right: 8,
+    width: 20,
+    height: 20,
+    borderRadius: 10,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  hint: {
+    fontSize: 12,
+    fontFamily: "Cairo_400Regular",
+    color: "#6C757D",
+    textAlign: "center",
+  },
+});
+
 export default function PositionSelectorScreen() {
   const insets = useSafeAreaInsets();
   const { user, completeOnboarding } = useApp();
@@ -95,7 +272,6 @@ export default function PositionSelectorScreen() {
   const sportPositions = POSITIONS[currentSport];
   const isLast = step === sports.length - 1;
   const selectedCount = positions[currentSport]?.length ?? 0;
-  const canNext = selectedCount > 0;
 
   function animateStep(direction: "forward" | "back") {
     Animated.parallel([
@@ -142,34 +318,8 @@ export default function PositionSelectorScreen() {
     navigateAfterOnboarding();
   }
 
-  async function handleSkip() {
-    if (!isLast) {
-      animateStep("forward");
-      setTimeout(() => setStep((s) => s + 1), 150);
-    } else {
-      if (user) {
-        const updatedProfiles = { ...user.sportProfiles };
-        sports.forEach((s) => {
-          const posArr = positions[s];
-          if (posArr && posArr.length > 0) {
-            const posStr = posArr.join(",");
-            if (updatedProfiles[s]) {
-              updatedProfiles[s] = { ...updatedProfiles[s]!, position: posStr };
-            } else {
-              updatedProfiles[s] = { sport: s, skillLevel: "متوسط", position: posStr };
-            }
-          }
-        });
-        const updatedUser: Player = { ...user, sportProfiles: updatedProfiles };
-        await finishOnboarding(updatedUser);
-      } else {
-        navigateAfterOnboarding();
-      }
-    }
-  }
-
   async function handleNext() {
-    if (!canNext || finishing) return;
+    if (finishing) return;
     if (!isLast) {
       animateStep("forward");
       setTimeout(() => setStep((s) => s + 1), 150);
@@ -206,7 +356,7 @@ export default function PositionSelectorScreen() {
   function getConfirmBtnText() {
     if (finishing) return "";
     if (selectedCount === 0) {
-      return isLast ? "تأكيد والبدء" : `التالي: ${SPORT_LABELS[sports[step + 1]]}`;
+      return "متابعة بدون مركز";
     }
     if (isLast) {
       return `تأكيد ${selectedCount} ${selectedCount === 1 ? "مركز" : "مراكز"} والبدء`;
@@ -254,31 +404,39 @@ export default function PositionSelectorScreen() {
       </Animated.View>
 
       <Animated.View style={[styles.positionsList, { opacity: fadeAnim, transform: [{ translateY: slideAnim }] }]}>
-        {sportPositions.map((pos) => {
-          const selected = positions[currentSport]?.includes(pos.key) ?? false;
-          return (
-            <Pressable
-              key={pos.key}
-              style={[
-                styles.posRow,
-                selected
-                  ? { backgroundColor: sc + "15", borderColor: sc + "50", borderWidth: 1.5 }
-                  : [neu.raisedSm, { backgroundColor: "#fff", borderColor: "#E9ECEF", borderWidth: 1 }],
-              ]}
-              onPress={() => togglePosition(pos.key)}
-            >
-              <View style={[styles.posIndicator, { backgroundColor: selected ? sc : "#CED4DA" }]} />
-              <Text style={[styles.posLabel, { color: selected ? sc : "#495057", flex: 1, textAlign: "right" }]}>
-                {pos.label}
-              </Text>
-              {selected && (
-                <View style={[styles.checkCircle, { backgroundColor: sc }]}>
-                  <Ionicons name="checkmark" size={13} color="#fff" />
-                </View>
-              )}
-            </Pressable>
-          );
-        })}
+        {currentSport === "padel" ? (
+          <PadelCourt
+            selectedPositions={positions[currentSport] ?? []}
+            onToggle={togglePosition}
+            color={sc}
+          />
+        ) : (
+          sportPositions.map((pos) => {
+            const selected = positions[currentSport]?.includes(pos.key) ?? false;
+            return (
+              <Pressable
+                key={pos.key}
+                style={[
+                  styles.posRow,
+                  selected
+                    ? { backgroundColor: sc + "15", borderColor: sc + "50", borderWidth: 1.5 }
+                    : [neu.raisedSm, { backgroundColor: "#fff", borderColor: "#E9ECEF", borderWidth: 1 }],
+                ]}
+                onPress={() => togglePosition(pos.key)}
+              >
+                <View style={[styles.posIndicator, { backgroundColor: selected ? sc : "#CED4DA" }]} />
+                <Text style={[styles.posLabel, { color: selected ? sc : "#495057", flex: 1, textAlign: "right" }]}>
+                  {pos.label}
+                </Text>
+                {selected && (
+                  <View style={[styles.checkCircle, { backgroundColor: sc }]}>
+                    <Ionicons name="checkmark" size={13} color="#fff" />
+                  </View>
+                )}
+              </Pressable>
+            );
+          })
+        )}
       </Animated.View>
 
       <View style={{ flex: 1 }} />
@@ -291,28 +449,23 @@ export default function PositionSelectorScreen() {
       )}
 
       <Pressable
-        style={[
-          styles.nextBtn,
-          (canNext && !finishing)
-            ? { backgroundColor: sc }
-            : [neu.inset, { backgroundColor: BG }],
-        ]}
+        style={[styles.nextBtn, finishing ? [neu.inset, { backgroundColor: BG }] : { backgroundColor: sc }]}
         onPress={handleNext}
-        disabled={!canNext || finishing}
+        disabled={finishing}
       >
         {finishing ? (
           <ActivityIndicator size="small" color="#fff" />
         ) : (
           <>
-            {!isLast && <Ionicons name="chevron-back" size={20} color={canNext ? "#fff" : "#ADB5BD"} />}
-            <Text style={[styles.nextBtnText, { color: canNext ? "#fff" : "#ADB5BD" }]}>
+            {!isLast && <Ionicons name="chevron-back" size={20} color="#fff" />}
+            <Text style={[styles.nextBtnText, { color: "#fff" }]}>
               {getConfirmBtnText()}
             </Text>
           </>
         )}
       </Pressable>
 
-      <Pressable style={styles.skipBtn} onPress={handleSkip} disabled={finishing}>
+      <Pressable style={styles.skipBtn} onPress={handleNext} disabled={finishing}>
         <Text style={[styles.skipText, { color: "#ADB5BD" }, finishing && { opacity: 0.5 }]}>
           تخطي — يمكنك التحديث لاحقاً
         </Text>
