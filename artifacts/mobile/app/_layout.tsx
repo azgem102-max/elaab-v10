@@ -17,7 +17,7 @@ import { SafeAreaProvider } from "react-native-safe-area-context";
 
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { GlassBackground } from "@/components/glass/GlassBackground";
-import { AppProvider, useApp, setQueryClientRef } from "@/context/AppContext";
+import { AppProvider, useApp, setQueryClientRef, setCachedPushTokenRef } from "@/context/AppContext";
 import { SportFilterProvider } from "@/context/SportFilterContext";
 import { usePushNotifications } from "@/hooks/usePushNotifications";
 import { api } from "@/services/api";
@@ -57,6 +57,7 @@ function PushNotificationManager() {
   const registerToken = useCallback(async (token: string) => {
     try {
       await api.registerPushToken(token);
+      setCachedPushTokenRef(token);
     } catch {
     }
   }, []);

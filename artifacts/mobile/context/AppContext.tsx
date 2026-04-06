@@ -236,6 +236,18 @@ export function setQueryClientRef(qc: QueryClient) {
   _queryClient = qc;
 }
 
+const PUSH_TOKEN_KEY = "@elab_push_token";
+
+let _cachedPushToken: string | null = null;
+export function setCachedPushTokenRef(token: string | null) {
+  _cachedPushToken = token;
+  if (token) {
+    AsyncStorage.setItem(PUSH_TOKEN_KEY, token).catch(() => {});
+  } else {
+    AsyncStorage.removeItem(PUSH_TOKEN_KEY).catch(() => {});
+  }
+}
+
 const VALID_SKILL_LEVELS: SkillLevel[] = ["مبتدئ", "متوسط", "محترف"];
 
 function isValidSkillLevel(value: string | null | undefined): value is SkillLevel {
@@ -354,13 +366,22 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     []
   );
 
+  const unregisterPushToken = useCallback(async () => {
+    const token = _cachedPushToken ?? await AsyncStorage.getItem(PUSH_TOKEN_KEY).catch(() => null);
+    if (!token) return;
+    await api.unregisterPushToken(token).catch(() => {});
+    _cachedPushToken = null;
+    AsyncStorage.removeItem(PUSH_TOKEN_KEY).catch(() => {});
+  }, []);
+
   const handleUnauthorized = useCallback(async () => {
+    await unregisterPushToken();
     await clearToken();
     setUserState(null);
     setIsOnboarded(false);
     await AsyncStorage.removeItem(STORAGE_KEY);
     router.replace("/" as Parameters<typeof router.replace>[0]);
-  }, []);
+  }, [unregisterPushToken]);
 
   const refreshMatches = useCallback(async () => {
     setMatchesLoading(true);
@@ -508,6 +529,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   }, [matches, groups, notifications]);
 
   const logout = useCallback(async () => {
+    await unregisterPushToken();
     await clearToken();
     await AsyncStorage.removeItem(STORAGE_KEY);
     if (_queryClient) {
@@ -518,7 +540,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     setMatches([]);
     setGroups([]);
     setNotifications([]);
-  }, []);
+  }, [unregisterPushToken]);
 
   const addNotification = useCallback((notif: Omit<Notification, "id" | "time" | "isRead">) => {
     setNotifications((prev) => {
