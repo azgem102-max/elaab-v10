@@ -5,8 +5,8 @@ import { neu, BG } from "@/constants/neu";
 import { getSportTheme } from "@/constants/sportTheme";
 import { SportGradientButton } from "@/components/SportGradientButton";
 import { MatchCard } from "@/components/glass/MatchCard";
+import { GlassScreenHeader } from "@/components/glass/GlassScreenHeader";
 import { Ionicons } from "@expo/vector-icons";
-import { LinearGradient } from "expo-linear-gradient";
 import { router, useLocalSearchParams } from "expo-router";
 import React, { useEffect, useRef, useState } from "react";
 import {
@@ -63,6 +63,7 @@ export default function GroupDetailScreen() {
   const [loadingGroup, setLoadingGroup] = useState(false);
   const [activeTab, setActiveTab] = useState<TabKey>("members");
   const tabAnim = useRef(new Animated.Value(0)).current;
+  const fadeAnim = useRef(new Animated.Value(0)).current;
   const TAB_KEYS: TabKey[] = ["members", "matches", "chat"];
   const [chatMessages, setChatMessages] = useState<ChatMessage[]>([]);
   const [chatInput, setChatInput] = useState("");
@@ -71,6 +72,10 @@ export default function GroupDetailScreen() {
   const [chatRefreshing, setChatRefreshing] = useState(false);
   const chatScrollRef = useRef<ScrollView>(null);
   const lastMessageTimestampRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    Animated.timing(fadeAnim, { toValue: 1, duration: 320, useNativeDriver: true }).start();
+  }, []);
 
   function switchTab(tab: TabKey) {
     const idx = TAB_KEYS.indexOf(tab);
@@ -322,65 +327,104 @@ export default function GroupDetailScreen() {
     { key: "chat", label: "دردشة", count: chatMessages.length > 0 ? chatMessages.length : undefined },
   ];
 
+  const tabWidth = 100 / TABS.length;
+
   return (
-    <View style={[styles.container, { backgroundColor: "transparent" }]}>
-      <LinearGradient
-        colors={[theme.cardGradientStart, theme.cardGradientEnd]}
-        start={{ x: 0, y: 0 }}
-        end={{ x: 1, y: 1 }}
-        style={[styles.hero, { paddingTop: topPad + 8 }]}
-      >
-        <View style={styles.heroHeader}>
+    <Animated.View style={[styles.container, { backgroundColor: "transparent", opacity: fadeAnim }]}>
+      <GlassScreenHeader style={{ paddingTop: topPad + 12, paddingHorizontal: 20, paddingBottom: 14, gap: 10 }}>
+        <View style={styles.headerRow}>
           <Pressable onPress={() => router.back()} style={styles.backBtn}>
-            <Ionicons name={I18nManager.isRTL ? "chevron-forward" : "chevron-back"} size={24} color="#fff" />
+            <Ionicons name={I18nManager.isRTL ? "chevron-forward" : "chevron-back"} size={24} color={colors.onSurface} />
           </Pressable>
-          <View style={styles.heroHeaderActions}>
+
+          <View style={styles.headerGroupInfo}>
+            <View style={[styles.headerGroupIcon, { backgroundColor: sc + "20" }]}>
+              <Ionicons name="people" size={20} color={sc} />
+            </View>
+            <View style={styles.headerGroupText}>
+              <Text style={[styles.headerGroupName, { color: colors.onSurface }]} numberOfLines={1}>
+                {groupSafe.name}
+              </Text>
+              <View style={styles.headerBadgesRow}>
+                <View style={[styles.headerPill, { backgroundColor: sc + "15" }]}>
+                  <Ionicons name="people-outline" size={11} color={sc} />
+                  <Text style={[styles.headerPillText, { color: sc }]}>{groupSafe.memberCount} عضو</Text>
+                </View>
+                <View style={[styles.headerPill, { backgroundColor: sc + "15" }]}>
+                  <Text style={[styles.headerPillText, { color: sc }]}>{sportLabel(groupSafe.sport)}</Text>
+                </View>
+                {!groupSafe.isPublic && (
+                  <View style={[styles.headerPill, { backgroundColor: colors.surfaceContainerHigh }]}>
+                    <Ionicons name="lock-closed" size={10} color={colors.mutedForeground} />
+                    <Text style={[styles.headerPillText, { color: colors.mutedForeground }]}>خاصة</Text>
+                  </View>
+                )}
+              </View>
+            </View>
+          </View>
+
+          <View style={styles.headerActions}>
             <Pressable
-              style={[styles.pillActionBtn, { backgroundColor: "#ffffff30" }]}
+              style={[styles.headerActionBtn, { backgroundColor: colors.surfaceContainerHigh }]}
               onPress={handleShareGroup}
             >
-              <Ionicons name="share-outline" size={16} color="#fff" />
-              <Text style={styles.pillActionBtnText}>شارك</Text>
+              <Ionicons name="share-outline" size={18} color={colors.onSurface} />
             </Pressable>
             {isAdmin && (
               <Pressable
-                style={[styles.pillActionBtn, { backgroundColor: "#ffffff30" }]}
+                style={[styles.headerActionBtn, { backgroundColor: sc + "18" }]}
                 onPress={() => setInviteModalVisible(true)}
               >
-                <Ionicons name="person-add-outline" size={16} color="#fff" />
-                <Text style={styles.pillActionBtnText}>دعوة</Text>
+                <Ionicons name="person-add-outline" size={18} color={sc} />
               </Pressable>
             )}
           </View>
         </View>
 
-        <View style={[styles.groupIcon, { backgroundColor: "#ffffff30" }]}>
-          <Ionicons name="people" size={34} color="#fff" />
+        <View style={[styles.tabContainer, { backgroundColor: colors.surfaceContainerHigh }]}>
+          <Animated.View
+            style={[
+              styles.tabIndicator,
+              {
+                backgroundColor: sc,
+                left: tabAnim.interpolate({
+                  inputRange: [0, 1, 2],
+                  outputRange: [`3%`, `${tabWidth + 3}%`, `${tabWidth * 2 + 3}%`],
+                }),
+                width: `${tabWidth - 6}%`,
+              },
+            ]}
+          />
+          {TABS.map((tab) => {
+            const isActive = activeTab === tab.key;
+            return (
+              <Pressable
+                key={tab.key}
+                style={styles.tabBtn}
+                onPress={() => switchTab(tab.key)}
+              >
+                <Text style={[styles.tabText, { color: isActive ? "#fff" : colors.onSurfaceVariant }]}>
+                  {tab.label}
+                </Text>
+                {tab.count !== undefined && tab.count > 0 && (
+                  <View
+                    style={[
+                      styles.tabCountBadge,
+                      {
+                        backgroundColor: isActive ? "rgba(255,255,255,0.25)" : colors.surfaceContainerHigh,
+                      },
+                    ]}
+                  >
+                    <Text style={[styles.tabCountText, { color: isActive ? "#fff" : colors.onSurfaceVariant }]}>
+                      {tab.count}
+                    </Text>
+                  </View>
+                )}
+              </Pressable>
+            );
+          })}
         </View>
-        <Text style={styles.groupName}>{groupSafe.name}</Text>
-
-        <View style={styles.heroBadgesRow}>
-          <View style={[styles.heroPill, { backgroundColor: "#ffffff25" }]}>
-            <Ionicons name="people-outline" size={13} color="#fff" />
-            <Text style={styles.heroPillText}>{groupSafe.memberCount} عضو</Text>
-          </View>
-          <View style={[styles.heroPill, { backgroundColor: "#ffffff25" }]}>
-            <Text style={styles.heroPillText}>{sportLabel(groupSafe.sport)}</Text>
-          </View>
-          {!groupSafe.isPublic && (
-            <View style={[styles.heroPill, { backgroundColor: "#ffffff25" }]}>
-              <Ionicons name="lock-closed" size={12} color="#fff" />
-              <Text style={styles.heroPillText}>خاصة</Text>
-            </View>
-          )}
-          {groupSafe.isPublic && (
-            <View style={[styles.heroPill, { backgroundColor: "#ffffff25" }]}>
-              <Ionicons name="globe-outline" size={12} color="#fff" />
-              <Text style={styles.heroPillText}>عامة</Text>
-            </View>
-          )}
-        </View>
-      </LinearGradient>
+      </GlassScreenHeader>
 
       <ScrollView
         contentContainerStyle={[styles.scroll, { paddingBottom: botPad + 90 }]}
@@ -493,41 +537,6 @@ export default function GroupDetailScreen() {
           </View>
         )}
 
-        <View style={[styles.tabsContainer, neu.raisedSm, { backgroundColor: BG }]}>
-          <Animated.View
-            style={[
-              styles.tabIndicator,
-              {
-                backgroundColor: sc,
-                left: tabAnim.interpolate({
-                  inputRange: [0, 1, 2],
-                  outputRange: ["0%", "33.33%", "66.66%"],
-                }),
-                width: "33.33%",
-              },
-            ]}
-          />
-          {TABS.map((tab) => {
-            const isActive = activeTab === tab.key;
-            return (
-              <Pressable
-                key={tab.key}
-                style={styles.tabPill}
-                onPress={() => switchTab(tab.key)}
-              >
-                <Text style={[styles.tabPillText, { color: isActive ? "#fff" : colors.mutedForeground }]}>
-                  {tab.label}
-                </Text>
-                {tab.count !== undefined && tab.count > 0 && (
-                  <View style={[styles.tabBadge, { backgroundColor: isActive ? "#ffffff40" : sc + "20" }]}>
-                    <Text style={[styles.tabBadgeText, { color: isActive ? "#fff" : sc }]}>{tab.count}</Text>
-                  </View>
-                )}
-              </Pressable>
-            );
-          })}
-        </View>
-
         {activeTab === "members" && (
           <View style={[styles.section, neu.raised, { backgroundColor: BG }]}>
             <View style={styles.sectionHeaderRow}>
@@ -552,7 +561,7 @@ export default function GroupDetailScreen() {
               return (
                 <View
                   key={member.id}
-                  style={[styles.memberCard, neu.insetSm, { backgroundColor: BG, borderRadius: 16 }]}
+                  style={[styles.memberCard, neu.raisedSm, { backgroundColor: BG, borderRadius: 16 }]}
                 >
                   <View style={[styles.memberAvatar, { backgroundColor: sc + "20" }]}>
                     <Text style={[styles.memberInitial, { color: sc }]}>{member.nickname.charAt(0)}</Text>
@@ -574,6 +583,7 @@ export default function GroupDetailScreen() {
                       )}
                     </View>
                     <View style={[styles.relPill, { backgroundColor: relColor + "18" }]}>
+                      <View style={[styles.relDot, { backgroundColor: relColor }]} />
                       <Text style={[styles.relPillText, { color: relColor }]}>
                         {member.reliability !== null ? `${member.reliability}%` : "جديد"}
                       </Text>
@@ -629,15 +639,14 @@ export default function GroupDetailScreen() {
                       onPress={() => router.push({ pathname: "/match-details", params: { id: m.id } })}
                     />
                     {!m.joinedByCurrentUser ? (
-                      <Pressable
-                        style={[styles.joinBtn, { backgroundColor: isFull ? colors.surfaceContainer : sc }]}
+                      <SportGradientButton
+                        label={isFull ? "مكتمل" : "انضم"}
+                        gradientStart={isFull ? colors.surfaceContainerHigh : sc}
+                        gradientEnd={isFull ? colors.surfaceContainer : sc + "BB"}
                         onPress={() => !isFull && handleJoinSession(m.id, m.title)}
                         disabled={isFull}
-                      >
-                        <Text style={[styles.joinBtnText, { color: isFull ? colors.mutedForeground : "#fff" }]}>
-                          {isFull ? "مكتمل" : "انضم"}
-                        </Text>
-                      </Pressable>
+                        style={{ alignSelf: "flex-end" }}
+                      />
                     ) : (
                       <View style={[styles.joinedPill, { backgroundColor: sc + "18", alignSelf: "flex-end" }]}>
                         <Ionicons name="checkmark-circle" size={14} color={sc} />
@@ -788,8 +797,10 @@ export default function GroupDetailScreen() {
 
       <View style={[styles.footer, { paddingBottom: botPad + 12, backgroundColor: BG }]}>
         {group.isJoined ? (
-          <Pressable
-            style={styles.leaveBtn}
+          <SportGradientButton
+            label="مغادرة المجموعة"
+            gradientStart={colors.destructive}
+            gradientEnd={colors.destructive + "BB"}
             onPress={() => {
               Alert.alert("مغادرة المجموعة", `هل أنت متأكد من مغادرة مجموعة "${group.name}"؟`, [
                 { text: "إلغاء", style: "cancel" },
@@ -803,9 +814,8 @@ export default function GroupDetailScreen() {
                 },
               ]);
             }}
-          >
-            <Text style={[styles.leaveBtnText, { color: colors.destructive }]}>مغادرة المجموعة</Text>
-          </Pressable>
+            style={{ flex: 1 }}
+          />
         ) : (
           <SportGradientButton
             label="انضم للمجموعة"
@@ -871,29 +881,31 @@ export default function GroupDetailScreen() {
                   return (
                     <View
                       key={player.id}
-                      style={[styles.invitePlayerRow, neu.insetSm, { backgroundColor: BG, borderRadius: 14, marginBottom: 10 }]}
+                      style={[styles.invitePlayerRow, neu.raisedSm, { backgroundColor: BG, borderRadius: 14, marginBottom: 10 }]}
                     >
                       <View style={[styles.inviteAvatar, { backgroundColor: sc + "20" }]}>
                         <Text style={[styles.memberInitial, { color: sc }]}>{player.nickname.charAt(0)}</Text>
                       </View>
                       <View style={styles.invitePlayerInfo}>
                         <Text style={[styles.invitePlayerName, { color: colors.onSurface }]}>{player.nickname}</Text>
-                        <View style={[styles.relPill, { backgroundColor: relColor + "20" }]}>
+                        <View style={[styles.relPill, { backgroundColor: relColor + "18" }]}>
+                          <View style={[styles.relDot, { backgroundColor: relColor }]} />
                           <Text style={[styles.relPillText, { color: relColor }]}>
                             {player.reliability !== null ? `${player.reliability}%` : "جديد"}
                           </Text>
                         </View>
                       </View>
-                      <Pressable
-                        style={[styles.inviteActionBtn, { backgroundColor: sc }]}
+                      <SportGradientButton
+                        label="دعوة"
+                        gradientStart={sc}
+                        gradientEnd={sc + "BB"}
                         onPress={() => {
                           inviteMemberToGroup(group.id, player);
                           setInviteModalVisible(false);
                           showToast(`تمت دعوة ${player.nickname} بنجاح ✓`);
                         }}
-                      >
-                        <Text style={styles.inviteActionBtnText}>دعوة</Text>
-                      </Pressable>
+                        style={{ borderRadius: 20 }}
+                      />
                     </View>
                   );
                 })}
@@ -902,68 +914,98 @@ export default function GroupDetailScreen() {
           </View>
         </View>
       </Modal>
-    </View>
+    </Animated.View>
   );
 }
 
 const styles = StyleSheet.create({
   container: { flex: 1 },
 
-  hero: {
-    paddingHorizontal: 20,
-    paddingBottom: 24,
+  headerRow: {
+    flexDirection: "row",
+    alignItems: "center",
     gap: 10,
-    alignItems: "center",
   },
-  heroHeader: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    width: "100%",
-  },
-  heroHeaderActions: { flexDirection: "row", gap: 8, alignItems: "center" },
   backBtn: { padding: 4 },
-  pillActionBtn: {
+  headerGroupInfo: {
+    flex: 1,
     flexDirection: "row",
     alignItems: "center",
-    gap: 5,
-    paddingHorizontal: 12,
-    paddingVertical: 7,
-    borderRadius: 50,
+    gap: 10,
   },
-  pillActionBtnText: { fontSize: 13, fontFamily: "Cairo_700Bold", color: "#fff" },
-
-  groupIcon: {
-    width: 72,
-    height: 72,
-    borderRadius: 36,
+  headerGroupIcon: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
     alignItems: "center",
     justifyContent: "center",
-    marginTop: 4,
   },
-  groupName: {
-    fontSize: 24,
+  headerGroupText: {
+    flex: 1,
+    gap: 3,
+    alignItems: "flex-end",
+  },
+  headerGroupName: {
+    fontSize: 17,
     fontFamily: "Cairo_700Bold",
-    color: "#fff",
-    textAlign: "center",
-    lineHeight: 32,
+    textAlign: "right",
   },
-  heroBadgesRow: {
+  headerBadgesRow: {
     flexDirection: "row",
-    gap: 8,
+    gap: 5,
     flexWrap: "wrap",
-    justifyContent: "center",
-    marginTop: 2,
+    justifyContent: "flex-end",
   },
-  heroPill: {
+  headerPill: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 5,
-    paddingHorizontal: 12,
-    paddingVertical: 5,
+    gap: 3,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
     borderRadius: 50,
   },
-  heroPillText: { fontSize: 12, fontFamily: "Cairo_600SemiBold", color: "#fff" },
+  headerPillText: { fontSize: 10, fontFamily: "Cairo_600SemiBold" },
+  headerActions: { flexDirection: "row", gap: 8, alignItems: "center" },
+  headerActionBtn: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+
+  tabContainer: {
+    flexDirection: "row",
+    borderRadius: 30,
+    padding: 4,
+    position: "relative",
+  },
+  tabIndicator: {
+    position: "absolute",
+    top: 4,
+    bottom: 4,
+    borderRadius: 26,
+  },
+  tabBtn: {
+    flex: 1,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    paddingVertical: 10,
+    gap: 6,
+    borderRadius: 26,
+    zIndex: 1,
+  },
+  tabText: { fontSize: 13, fontFamily: "Cairo_700Bold" },
+  tabCountBadge: {
+    minWidth: 20,
+    height: 20,
+    borderRadius: 10,
+    alignItems: "center",
+    justifyContent: "center",
+    paddingHorizontal: 5,
+  },
+  tabCountText: { fontSize: 11, fontFamily: "Cairo_700Bold" },
 
   scroll: { paddingHorizontal: 16, gap: 14, paddingTop: 16 },
 
@@ -1030,41 +1072,6 @@ const styles = StyleSheet.create({
   },
   nextActivityCountdownText: { fontSize: 13, fontFamily: "Cairo_700Bold" },
 
-  tabsContainer: {
-    flexDirection: "row",
-    borderRadius: 50,
-    padding: 5,
-    gap: 0,
-    overflow: "hidden",
-    position: "relative",
-  },
-  tabIndicator: {
-    position: "absolute",
-    top: 5,
-    bottom: 5,
-    borderRadius: 50,
-  },
-  tabPill: {
-    flex: 1,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 5,
-    paddingVertical: 12,
-    paddingHorizontal: 6,
-    borderRadius: 50,
-    zIndex: 1,
-  },
-  tabPillText: { fontSize: 14, fontFamily: "Cairo_700Bold" },
-  tabBadge: {
-    paddingHorizontal: 6,
-    paddingVertical: 2,
-    borderRadius: 50,
-    minWidth: 20,
-    alignItems: "center",
-  },
-  tabBadgeText: { fontSize: 11, fontFamily: "Cairo_700Bold" },
-
   section: { borderRadius: 22, padding: 16, gap: 12 },
   sectionTitle: { fontSize: 16, fontFamily: "Cairo_700Bold", textAlign: "right" },
   sectionHeaderRow: {
@@ -1110,9 +1117,17 @@ const styles = StyleSheet.create({
   },
   youBadgeText: { fontSize: 10, fontFamily: "Cairo_700Bold" },
   relPill: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 5,
     paddingHorizontal: 9,
     paddingVertical: 3,
     borderRadius: 50,
+  },
+  relDot: {
+    width: 7,
+    height: 7,
+    borderRadius: 4,
   },
   relPillText: { fontSize: 11, fontFamily: "Cairo_700Bold" },
   removeBtn: {
@@ -1141,38 +1156,6 @@ const styles = StyleSheet.create({
     gap: 8,
     marginBottom: 4,
   },
-  activityCard: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 10,
-    padding: 12,
-  },
-  activityIconBox: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  activityInfo: { flex: 1, alignItems: "flex-end", gap: 3 },
-  activityTitle: { fontSize: 14, fontFamily: "Cairo_700Bold", textAlign: "right" },
-  activityMeta: { fontSize: 12, fontFamily: "Cairo_400Regular", textAlign: "right" },
-  activityActions: { alignItems: "center", gap: 6 },
-  playerCountPill: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 3,
-    paddingHorizontal: 9,
-    paddingVertical: 4,
-    borderRadius: 50,
-  },
-  playerCountText: { fontSize: 12, fontFamily: "Cairo_700Bold" },
-  joinBtn: {
-    paddingHorizontal: 14,
-    paddingVertical: 7,
-    borderRadius: 50,
-  },
-  joinBtnText: { fontSize: 13, fontFamily: "Cairo_700Bold" },
   joinedPill: {
     flexDirection: "row",
     alignItems: "center",
@@ -1198,11 +1181,6 @@ const styles = StyleSheet.create({
   adminText: { fontSize: 13, fontFamily: "Cairo_400Regular" },
 
   footer: { paddingHorizontal: 16, paddingTop: 10 },
-  leaveBtn: {
-    paddingVertical: 16,
-    alignItems: "center",
-  },
-  leaveBtnText: { fontSize: 15, fontFamily: "Cairo_600SemiBold" },
 
   toast: {
     position: "absolute",
@@ -1256,12 +1234,6 @@ const styles = StyleSheet.create({
   },
   invitePlayerInfo: { flex: 1, alignItems: "flex-end", gap: 4 },
   invitePlayerName: { fontSize: 15, fontFamily: "Cairo_600SemiBold" },
-  inviteActionBtn: {
-    paddingHorizontal: 16,
-    paddingVertical: 8,
-    borderRadius: 50,
-  },
-  inviteActionBtnText: { fontSize: 13, fontFamily: "Cairo_700Bold", color: "#fff" },
 
   shareLinkBtn: {
     flexDirection: "row",
