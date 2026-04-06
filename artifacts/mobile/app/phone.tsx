@@ -178,7 +178,7 @@ const styles = StyleSheet.create({
     borderRadius: 20, overflow: "hidden",
   },
   input: { flex: 1, fontSize: 18, paddingVertical: 16, paddingHorizontal: 16, textAlign: "right" },
-  prefixBox: { paddingHorizontal: 14, paddingVertical: 16, margin: 4, borderRadius: 14, backgroundColor: BG },
+  prefixBox: { paddingHorizontal: 12, paddingVertical: 16, marginVertical: 4, marginEnd: 4, borderRadius: 14, backgroundColor: BG },
   prefixText: { fontSize: 14, fontFamily: "Cairo_600SemiBold" },
   note: { flexDirection: "row", gap: 6, alignItems: "center", justifyContent: "flex-end" },
   noteText: { fontSize: 12, fontFamily: "Cairo_400Regular", textAlign: "right" },
