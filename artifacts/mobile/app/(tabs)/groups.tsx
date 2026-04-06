@@ -139,6 +139,10 @@ export default function GroupsScreen() {
           showsHorizontalScrollIndicator={false}
           keyExtractor={(f) => f.key}
           contentContainerStyle={styles.filterList}
+          windowSize={5}
+          maxToRenderPerBatch={8}
+          initialNumToRender={4}
+          removeClippedSubviews={Platform.OS === "android"}
           renderItem={({ item }) => {
             const theme = item.key !== "all" ? getSportTheme(item.key as SportType) : null;
             const isActive = sportFilter === item.key;
@@ -345,7 +349,7 @@ function MyGroupsEmpty({ colors }: { colors: ReturnType<typeof useColors> }) {
   );
 }
 
-function MyGroupCard({ group, currentUserId, onLeave }: { group: Group; currentUserId: string; onLeave: () => void }) {
+const MyGroupCard = React.memo(function MyGroupCard({ group, currentUserId, onLeave }: { group: Group; currentUserId: string; onLeave: () => void }) {
   const colors = useColors();
   const theme = getSportTheme(group.sport);
 
@@ -413,9 +417,12 @@ function MyGroupCard({ group, currentUserId, onLeave }: { group: Group; currentU
       </View>
     </Pressable>
   );
-}
+}, (prev, next) => (
+  prev.group === next.group &&
+  prev.currentUserId === next.currentUserId
+));
 
-function DiscoverGroupCard({ group, onJoin }: { group: Group; onJoin: () => void }) {
+const DiscoverGroupCard = React.memo(function DiscoverGroupCard({ group, onJoin }: { group: Group; onJoin: () => void }) {
   const colors = useColors();
   const sc = sportColor(group.sport, colors);
   const theme = getSportTheme(group.sport);
@@ -492,7 +499,9 @@ function DiscoverGroupCard({ group, onJoin }: { group: Group; onJoin: () => void
       </SurfaceCard>
     </Pressable>
   );
-}
+}, (prev, next) => (
+  prev.group === next.group
+));
 
 const styles = StyleSheet.create({
   container: { flex: 1 },

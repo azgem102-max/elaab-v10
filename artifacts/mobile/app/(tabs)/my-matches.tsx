@@ -137,6 +137,10 @@ export default function MyMatchesScreen() {
         keyExtractor={(m) => m.id}
         contentContainerStyle={[styles.list, { paddingBottom: botPad }]}
         showsVerticalScrollIndicator={false}
+        windowSize={10}
+        maxToRenderPerBatch={8}
+        initialNumToRender={8}
+        removeClippedSubviews={Platform.OS === "android"}
         ListEmptyComponent={<MyMatchesEmptyState tab={tab} />}
         renderItem={({ item }) => {
           const myPlayer = item.players.find((p) => p.id === currentUserId);

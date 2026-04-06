@@ -16,7 +16,7 @@ import React, {
   useCallback, useEffect, useRef, useState,
 } from "react";
 import {
-  ActivityIndicator, Alert, Animated, PanResponder,
+  ActivityIndicator, Alert, Animated, FlatList, PanResponder,
   Platform, Pressable, ScrollView, StyleSheet, Text,
   TextInput, View, KeyboardAvoidingView,
 } from "react-native";
@@ -604,52 +604,60 @@ export default function ManageMatchScreen() {
                 sport={match.sport}
                 height={6}
               />
-              {match.players.map((player) => (
-                <SwipeablePlayerRow
-                  key={player.id}
-                  player={player}
-                  sc={sc}
-                  isOrganizerPlayer={player.id === match.organizerId}
-                  onToggleAttendance={(status) => {
-                    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-                    const prev = apiMatch;
-                    setApiMatch((p) => p ? { ...p, players: p.players.map((pl) => pl.id === player.id ? { ...pl, attendance: status } : pl) } : p);
-                    updateAttendance(match.id, player.id, status).then((ok) => {
-                      if (ok) refetchMatch(); else setApiMatch(prev);
-                    });
-                  }}
-                  onTogglePayment={(status) => {
-                    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-                    const prev = apiMatch;
-                    setApiMatch((p) => p ? { ...p, players: p.players.map((pl) => pl.id === player.id ? { ...pl, paymentStatus: status } : pl) } : p);
-                    updatePayment(match.id, player.id, status).then((ok) => {
-                      if (ok) refetchMatch(); else setApiMatch(prev);
-                    });
-                  }}
-                  onRemovePlayer={() => {
-                    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-                    Alert.alert(
-                      "إزالة لاعب",
-                      `هل أنت متأكد من إزالة "${player.nickname}" من ${sessionLabel}؟`,
-                      [
-                        { text: "تراجع", style: "cancel" },
-                        {
-                          text: "إزالة", style: "destructive", onPress: async () => {
-                            const prev = apiMatch;
-                            setApiMatch((p) => p ? { ...p, players: p.players.filter((pl) => pl.id !== player.id) } : p);
-                            const ok = await removeMatchPlayer(match.id, player.id);
-                            if (ok) { showToast(`تم إزالة ${player.nickname}`, "success"); refetchMatch(); }
-                            else { setApiMatch(prev); showToast("تعذّر إزالة اللاعب", "error"); }
+              <FlatList
+                data={match.players}
+                keyExtractor={(player) => player.id}
+                scrollEnabled={false}
+                windowSize={5}
+                maxToRenderPerBatch={8}
+                initialNumToRender={8}
+                removeClippedSubviews={Platform.OS === "android"}
+                ListEmptyComponent={
+                  <Text style={[styles.emptyText, { color: colors.mutedForeground }]}>لا يوجد لاعبون مسجلون بعد</Text>
+                }
+                renderItem={({ item: player }) => (
+                  <SwipeablePlayerRow
+                    player={player}
+                    sc={sc}
+                    isOrganizerPlayer={player.id === match.organizerId}
+                    onToggleAttendance={(status) => {
+                      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                      const prev = apiMatch;
+                      setApiMatch((p) => p ? { ...p, players: p.players.map((pl) => pl.id === player.id ? { ...pl, attendance: status } : pl) } : p);
+                      updateAttendance(match.id, player.id, status).then((ok) => {
+                        if (ok) refetchMatch(); else setApiMatch(prev);
+                      });
+                    }}
+                    onTogglePayment={(status) => {
+                      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                      const prev = apiMatch;
+                      setApiMatch((p) => p ? { ...p, players: p.players.map((pl) => pl.id === player.id ? { ...pl, paymentStatus: status } : pl) } : p);
+                      updatePayment(match.id, player.id, status).then((ok) => {
+                        if (ok) refetchMatch(); else setApiMatch(prev);
+                      });
+                    }}
+                    onRemovePlayer={() => {
+                      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+                      Alert.alert(
+                        "إزالة لاعب",
+                        `هل أنت متأكد من إزالة "${player.nickname}" من ${sessionLabel}؟`,
+                        [
+                          { text: "تراجع", style: "cancel" },
+                          {
+                            text: "إزالة", style: "destructive", onPress: async () => {
+                              const prev = apiMatch;
+                              setApiMatch((p) => p ? { ...p, players: p.players.filter((pl) => pl.id !== player.id) } : p);
+                              const ok = await removeMatchPlayer(match.id, player.id);
+                              if (ok) { showToast(`تم إزالة ${player.nickname}`, "success"); refetchMatch(); }
+                              else { setApiMatch(prev); showToast("تعذّر إزالة اللاعب", "error"); }
+                            },
                           },
-                        },
-                      ]
-                    );
-                  }}
-                />
-              ))}
-              {match.players.length === 0 && (
-                <Text style={[styles.emptyText, { color: colors.mutedForeground }]}>لا يوجد لاعبون مسجلون بعد</Text>
-              )}
+                        ]
+                      );
+                    }}
+                  />
+                )}
+              />
               {match.players.length < match.maxPlayers && (
                 <View style={[styles.emptySlots, { backgroundColor: colors.surfaceContainerHigh }]}>
                   <Ionicons name="person-add-outline" size={16} color={colors.mutedForeground} />

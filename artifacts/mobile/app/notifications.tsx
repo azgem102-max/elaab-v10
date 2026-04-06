@@ -176,6 +176,10 @@ export default function NotificationsScreen() {
           contentContainerStyle={[styles.list, { paddingBottom: botPad + 20 }]}
           showsVerticalScrollIndicator={false}
           stickySectionHeadersEnabled={false}
+          windowSize={10}
+          maxToRenderPerBatch={8}
+          initialNumToRender={8}
+          removeClippedSubviews={Platform.OS === "android"}
           renderSectionHeader={({ section }) => (
             <View style={styles.sectionHeader}>
               <Text style={[styles.sectionLabel, { color: colors.mutedForeground }]}>

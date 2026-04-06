@@ -49,7 +49,7 @@ interface MatchCardProps {
   showActions?: boolean;
 }
 
-export function MatchCard({
+function MatchCardInner({
   match,
   onPress,
   style,
@@ -367,6 +367,19 @@ export function MatchCard({
     </Pressable>
   );
 }
+
+export const MatchCard = React.memo(MatchCardInner, (prev, next) => {
+  return (
+    prev.match === next.match &&
+    prev.variant === next.variant &&
+    prev.searchQuery === next.searchQuery &&
+    prev.showActions === next.showActions &&
+    prev.showScore === next.showScore &&
+    prev.scoreHome === next.scoreHome &&
+    prev.scoreAway === next.scoreAway &&
+    prev.style === next.style
+  );
+});
 
 const styles = StyleSheet.create({
   wrapper: {

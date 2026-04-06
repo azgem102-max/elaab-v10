@@ -687,8 +687,10 @@ export default function ExploreScreen() {
           keyExtractor={(m) => m.id}
           contentContainerStyle={[styles.list, { paddingBottom: botPad }]}
           showsVerticalScrollIndicator={false}
-          removeClippedSubviews={true}
-          windowSize={7}
+          removeClippedSubviews={Platform.OS === "android"}
+          windowSize={10}
+          maxToRenderPerBatch={8}
+          initialNumToRender={8}
           refreshControl={
             <RefreshControl
               refreshing={refreshing}
