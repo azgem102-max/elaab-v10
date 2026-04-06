@@ -401,6 +401,16 @@ export const api = {
       body: JSON.stringify({ paid: status === "paid" }),
     }),
 
+  sendPaymentReminder: (matchId: string) =>
+    apiFetch<{ success: boolean; notified: number }>(`/matches/${matchId}/payment-reminder`, {
+      method: "POST",
+    }),
+
+  markAttendeesPaid: (matchId: string) =>
+    apiFetch<{ success: boolean; marked: number }>(`/matches/${matchId}/mark-attendees-paid`, {
+      method: "POST",
+    }),
+
   getProfile: () =>
     apiFetch<{ success: boolean; user: ApiUserProfile }>("/users/me"),
 

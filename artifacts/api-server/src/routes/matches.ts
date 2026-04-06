@@ -1286,6 +1286,100 @@ router.delete("/matches/:id/players/:playerId", requireAuth, async (req: AuthReq
   res.json({ success: true, playerCount: updatedPlayers.length, removedName: removedUser?.name ?? "لاعب" });
 });
 
+router.post("/matches/:id/payment-reminder", requireAuth, async (req: AuthRequest, res: Response) => {
+  const matchId = getParam(req.params["id"] as string);
+  const organizerId = req.user.userId;
+
+  const match = await db.query.matchesTable.findFirst({
+    where: eq(matchesTable.id, matchId),
+  });
+
+  if (!match) {
+    res.status(404).json({ success: false, error: "المباراة غير موجودة" });
+    return;
+  }
+
+  if (match.organizerId !== organizerId) {
+    res.status(403).json({ success: false, error: "هذه الميزة للمنظم فقط" });
+    return;
+  }
+
+  if (match.cost === 0) {
+    res.status(400).json({ success: false, error: "المباراة مجانية، لا توجد مدفوعات" });
+    return;
+  }
+
+  const players = await db
+    .select()
+    .from(matchPlayersTable)
+    .where(eq(matchPlayersTable.matchId, matchId));
+
+  const unpaidPlayers = players.filter((p) => !p.paid && p.userId !== organizerId);
+
+  if (unpaidPlayers.length === 0) {
+    res.json({ success: true, notified: 0 });
+    return;
+  }
+
+  await Promise.allSettled(
+    unpaidPlayers.map((p) =>
+      sendNotification(
+        p.userId,
+        "match",
+        "تذكير بالدفع 💰",
+        `المنظّم يذكّرك بدفع حصتك (${match.cost} ر.س) في مباراة "${match.title}"`,
+        matchId,
+      )
+    )
+  );
+
+  res.json({ success: true, notified: unpaidPlayers.length });
+});
+
+router.post("/matches/:id/mark-attendees-paid", requireAuth, async (req: AuthRequest, res: Response) => {
+  const matchId = getParam(req.params["id"] as string);
+  const organizerId = req.user.userId;
+
+  const match = await db.query.matchesTable.findFirst({
+    where: eq(matchesTable.id, matchId),
+  });
+
+  if (!match) {
+    res.status(404).json({ success: false, error: "المباراة غير موجودة" });
+    return;
+  }
+
+  if (match.organizerId !== organizerId) {
+    res.status(403).json({ success: false, error: "هذه الميزة للمنظم فقط" });
+    return;
+  }
+
+  const players = await db
+    .select()
+    .from(matchPlayersTable)
+    .where(eq(matchPlayersTable.matchId, matchId));
+
+  const attendeeIds = players
+    .filter((p) => (p.attendanceStatus === "present" || p.attended === true) && !p.paid)
+    .map((p) => p.userId);
+
+  if (attendeeIds.length === 0) {
+    res.json({ success: true, marked: 0 });
+    return;
+  }
+
+  await Promise.all(
+    attendeeIds.map((uid) =>
+      db
+        .update(matchPlayersTable)
+        .set({ paid: true })
+        .where(and(eq(matchPlayersTable.matchId, matchId), eq(matchPlayersTable.userId, uid)))
+    )
+  );
+
+  res.json({ success: true, marked: attendeeIds.length });
+});
+
 router.post("/matches/:id/invite-link", requireAuth, async (req: AuthRequest, res: Response) => {
   const matchId = getParam(req.params["id"] as string);
   const requesterId = req.user.userId;

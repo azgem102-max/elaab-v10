@@ -215,6 +215,8 @@ export default function ManageMatchScreen() {
   const insets = useSafeAreaInsets();
   const { id } = useLocalSearchParams<{ id: string }>();
   const { matches, user, updateAttendance, updatePayment, updateMatch, cancelMatch, removeMatchPlayer, refreshMatches } = useApp();
+  const [sendingReminder, setSendingReminder] = useState(false);
+  const [markingPaid, setMarkingPaid] = useState(false);
   const [activeTab, setActiveTab] = useState<Tab>("players");
   const [apiMatch, setApiMatch] = useState<Match | null>(null);
   const [loadingApi, setLoadingApi] = useState(false);
@@ -360,6 +362,71 @@ export default function ManageMatchScreen() {
     if (toastTimer.current) clearTimeout(toastTimer.current);
     setToast({ visible: true, message, type });
     toastTimer.current = setTimeout(() => setToast((t) => ({ ...t, visible: false })), 2800);
+  }
+
+  async function handleSendPaymentReminder() {
+    if (sendingReminder || !match) return;
+    const unpaidCount = match.players.filter((p) => p.paymentStatus !== "paid" && p.id !== match.organizerId).length;
+    if (unpaidCount === 0) {
+      showToast("جميع اللاعبين دفعوا بالفعل", "warning");
+      return;
+    }
+    Alert.alert(
+      "إرسال تذكير بالدفع",
+      `سيتلقى ${unpaidCount} لاعب/لاعبين إشعاراً بتذكيرهم بدفع حصتهم (${match.cost} ر.س). هل تريد المتابعة؟`,
+      [
+        { text: "إلغاء", style: "cancel" },
+        {
+          text: "إرسال", onPress: async () => {
+            setSendingReminder(true);
+            try {
+              const res = await api.sendPaymentReminder(match.id);
+              if (res.success) {
+                showToast(res.notified > 0 ? `تم إرسال التذكير لـ ${res.notified} لاعب` : "لا يوجد لاعبون غير دافعين", "success");
+              }
+            } catch {
+              showToast("تعذّر إرسال التذكير", "error");
+            } finally {
+              setSendingReminder(false);
+            }
+          },
+        },
+      ]
+    );
+  }
+
+  async function handleMarkAttendeesPaid() {
+    if (markingPaid || !match) return;
+    const eligibleCount = match.players.filter(
+      (p) => p.attendance === "present" && p.paymentStatus !== "paid"
+    ).length;
+    if (eligibleCount === 0) {
+      showToast("لا يوجد حاضرون غير دافعين", "warning");
+      return;
+    }
+    Alert.alert(
+      "تسديد الحاضرين",
+      `هل تريد تسجيل دفع جميع الحاضرين (${eligibleCount} لاعب)؟`,
+      [
+        { text: "إلغاء", style: "cancel" },
+        {
+          text: "تأكيد", onPress: async () => {
+            setMarkingPaid(true);
+            try {
+              const res = await api.markAttendeesPaid(match.id);
+              if (res.success) {
+                showToast(`تم تسجيل دفع ${res.marked} لاعب`, "success");
+                refetchMatch();
+              }
+            } catch {
+              showToast("تعذّر تحديث المدفوعات", "error");
+            } finally {
+              setMarkingPaid(false);
+            }
+          },
+        },
+      ]
+    );
   }
 
   function validate(): boolean {
@@ -703,6 +770,31 @@ export default function ManageMatchScreen() {
                   <Text style={{ color: "#22C55E", fontFamily: "Cairo_700Bold", fontSize: 14 }}>هذه الجلسة مجانية</Text>
                 </View>
               )}
+
+              {match.cost > 0 && (
+                <View style={{ gap: 8, marginTop: 4 }}>
+                  <Pressable
+                    style={[styles.gattaActionBtn, { backgroundColor: "#22C55E", opacity: markingPaid ? 0.7 : 1 }]}
+                    onPress={handleMarkAttendeesPaid}
+                    disabled={markingPaid}
+                  >
+                    {markingPaid
+                      ? <ActivityIndicator size="small" color="#fff" />
+                      : <Ionicons name="checkmark-done-outline" size={18} color="#fff" />}
+                    <Text style={styles.gattaActionBtnText}>تسديد الحاضرين دفعة واحدة</Text>
+                  </Pressable>
+                  <Pressable
+                    style={[styles.gattaActionBtn, { backgroundColor: sc, opacity: sendingReminder ? 0.7 : 1 }]}
+                    onPress={handleSendPaymentReminder}
+                    disabled={sendingReminder}
+                  >
+                    {sendingReminder
+                      ? <ActivityIndicator size="small" color="#fff" />
+                      : <Ionicons name="notifications-outline" size={18} color="#fff" />}
+                    <Text style={styles.gattaActionBtnText}>إرسال تذكير بالدفع</Text>
+                  </Pressable>
+                </View>
+              )}
             </SurfaceCard>
 
             <SurfaceCard elevated style={{ backgroundColor: theme.cardBackground, ...theme.containerStyle, gap: 14 }}>
@@ -995,6 +1087,8 @@ const styles = StyleSheet.create({
   paymentRowAmount: { fontSize: 13, fontFamily: "Cairo_700Bold" },
 
   freeBadge: { flexDirection: "row", gap: 8, alignItems: "center", justifyContent: "center", paddingVertical: 14, borderRadius: 14 },
+  gattaActionBtn: { flexDirection: "row", gap: 8, alignItems: "center", justifyContent: "center", paddingVertical: 13, borderRadius: 14 },
+  gattaActionBtnText: { fontFamily: "Cairo_700Bold", fontSize: 14, color: "#fff" },
 
   attendanceStats: { flexDirection: "row", gap: 10 },
   attendanceStatItem: { flex: 1, alignItems: "center", gap: 6, paddingVertical: 12, borderRadius: 16 },
