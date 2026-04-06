@@ -10,7 +10,6 @@ import React, { useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
   Animated,
-  Dimensions,
   Platform,
   Pressable,
   StyleSheet,
@@ -18,10 +17,6 @@ import {
   View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-
-const { width } = Dimensions.get("window");
-const FIELD_W = width - 48;
-const FIELD_H = FIELD_W * 0.62;
 
 const SPORT_COLORS: Record<SportType, string> = {
   football: "#2E7D32",
@@ -44,164 +39,24 @@ const SPORT_ICONS: Record<SportType, "football-outline" | "tennisball-outline" |
 interface PositionDef {
   key: string;
   label: string;
-  x: number;
-  y: number;
 }
 
 const POSITIONS: Record<SportType, PositionDef[]> = {
   football: [
-    { key: "حارس", label: "حارس المرمى", x: 0.5, y: 0.82 },
-    { key: "مدافع", label: "مدافع", x: 0.5, y: 0.6 },
-    { key: "وسط", label: "لاعب وسط", x: 0.5, y: 0.38 },
-    { key: "مهاجم", label: "مهاجم", x: 0.5, y: 0.16 },
+    { key: "حارس", label: "حارس المرمى" },
+    { key: "مدافع", label: "مدافع" },
+    { key: "وسط", label: "لاعب وسط" },
+    { key: "مهاجم", label: "مهاجم" },
   ],
   padel: [
-    { key: "يمين", label: "الجانب الأيمن", x: 0.25, y: 0.5 },
-    { key: "يسار", label: "الجانب الأيسر", x: 0.75, y: 0.5 },
+    { key: "يمين", label: "الجانب الأيمن" },
+    { key: "يسار", label: "الجانب الأيسر" },
   ],
   tennis: [
-    { key: "خط الخلفية", label: "خط الخلفية", x: 0.5, y: 0.75 },
-    { key: "الشبكة", label: "لاعب الشبكة", x: 0.5, y: 0.35 },
+    { key: "خط الخلفية", label: "خط الخلفية" },
+    { key: "الشبكة", label: "لاعب الشبكة" },
   ],
 };
-
-function FootballFieldSVG({ color }: { color: string }) {
-  const lineColor = color + "55";
-  const fieldBg = color + "12";
-  return (
-    <View style={[fieldStyles.field, { backgroundColor: fieldBg, width: FIELD_W, height: FIELD_H }]}>
-      <View style={[fieldStyles.centerLine, { backgroundColor: lineColor }]} />
-      <View style={[fieldStyles.centerCircle, { backgroundColor: lineColor }]} />
-      <View style={[fieldStyles.penaltyTop, { backgroundColor: lineColor }]} />
-      <View style={[fieldStyles.penaltyBottom, { backgroundColor: lineColor }]} />
-      <View style={[fieldStyles.goalTop, { backgroundColor: lineColor }]} />
-      <View style={[fieldStyles.goalBottom, { backgroundColor: lineColor }]} />
-    </View>
-  );
-}
-
-function PadelCourtSVG({ color }: { color: string }) {
-  const lineColor = color + "55";
-  const fieldBg = color + "12";
-  return (
-    <View style={[fieldStyles.field, { backgroundColor: fieldBg, width: FIELD_W, height: FIELD_H }]}>
-      <View style={[fieldStyles.centerLine, { backgroundColor: lineColor }]} />
-      <View style={[fieldStyles.serviceLineTop, { backgroundColor: lineColor }]} />
-      <View style={[fieldStyles.serviceLineBottom, { backgroundColor: lineColor }]} />
-      <View style={[fieldStyles.netLine, { backgroundColor: color, height: 3 }]} />
-    </View>
-  );
-}
-
-function TennisCourtSVG({ color }: { color: string }) {
-  const lineColor = color + "55";
-  const fieldBg = color + "12";
-  return (
-    <View style={[fieldStyles.field, { backgroundColor: fieldBg, width: FIELD_W, height: FIELD_H }]}>
-      <View style={[fieldStyles.centerLine, { backgroundColor: lineColor }]} />
-      <View style={[fieldStyles.serviceLineTop, { backgroundColor: lineColor, top: "35%" }]} />
-      <View style={[fieldStyles.serviceLineBottom, { backgroundColor: lineColor, bottom: "35%" }]} />
-      <View style={[fieldStyles.netLine, { backgroundColor: color, height: 3 }]} />
-    </View>
-  );
-}
-
-const fieldStyles = StyleSheet.create({
-  field: {
-    borderRadius: 16,
-    overflow: "hidden",
-    position: "relative",
-  },
-  centerLine: { position: "absolute", left: 0, right: 0, top: "50%", height: 1.5 },
-  centerCircle: {
-    position: "absolute", width: 60, height: 60, borderRadius: 30,
-    left: "50%", top: "50%",
-    marginLeft: -30, marginTop: -30,
-  },
-  penaltyTop: {
-    position: "absolute", width: "45%", height: "28%",
-    left: "27.5%", top: 0,
-  },
-  penaltyBottom: {
-    position: "absolute", width: "45%", height: "28%",
-    left: "27.5%", bottom: 0,
-  },
-  goalTop: {
-    position: "absolute", width: "20%", height: "8%",
-    left: "40%", top: 0,
-  },
-  goalBottom: {
-    position: "absolute", width: "20%", height: "8%",
-    left: "40%", bottom: 0,
-  },
-  serviceLineTop: { position: "absolute", left: "10%", right: "10%", top: "30%", height: 1.5 },
-  serviceLineBottom: { position: "absolute", left: "10%", right: "10%", bottom: "30%", height: 1.5 },
-  netLine: { position: "absolute", left: "10%", right: "10%", top: "50%", marginTop: -1 },
-});
-
-function PositionDot({
-  pos, isSelected, color, onSelect,
-}: {
-  pos: PositionDef;
-  isSelected: boolean;
-  color: string;
-  onSelect: () => void;
-}) {
-  const scale = useRef(new Animated.Value(isSelected ? 1.2 : 1)).current;
-
-  useEffect(() => {
-    Animated.spring(scale, {
-      toValue: isSelected ? 1.2 : 1,
-      tension: 180,
-      friction: 10,
-      useNativeDriver: true,
-    }).start();
-  }, [isSelected]);
-
-  function handlePress() {
-    Animated.sequence([
-      Animated.spring(scale, { toValue: 1.5, tension: 300, friction: 5, useNativeDriver: true }),
-      Animated.spring(scale, { toValue: isSelected ? 1 : 1.2, tension: 200, friction: 8, useNativeDriver: true }),
-    ]).start();
-    onSelect();
-  }
-
-  const left = pos.x * FIELD_W - 28;
-  const top = pos.y * FIELD_H - 28;
-
-  return (
-    <Pressable
-      style={[{ position: "absolute", left, top, zIndex: 10, alignItems: "center" }]}
-      hitSlop={{ top: 16, bottom: 16, left: 16, right: 16 }}
-      onPress={handlePress}
-    >
-      <Animated.View
-        style={[
-          styles.dotWrap,
-          isSelected
-            ? { backgroundColor: color }
-            : { backgroundColor: "#fff" },
-          { transform: [{ scale }] },
-          isSelected && neu.raisedLg,
-        ]}
-      >
-        {isSelected && <Ionicons name="checkmark" size={14} color="#fff" />}
-      </Animated.View>
-      <View
-        style={[
-          styles.dotLabel,
-          {
-            backgroundColor: isSelected ? color : "#fff",
-          },
-        ]}
-      >
-        <Text style={[styles.dotLabelText, { color: isSelected ? "#fff" : "#6C757D" }]}>
-          {pos.key}
-        </Text>
-      </View>
-    </Pressable>
-  );
-}
 
 export default function PositionSelectorScreen() {
   const insets = useSafeAreaInsets();
@@ -338,10 +193,14 @@ export default function PositionSelectorScreen() {
     }
   }
 
-  function FieldDiagram() {
-    if (currentSport === "football") return <FootballFieldSVG color={sc} />;
-    if (currentSport === "padel") return <PadelCourtSVG color={sc} />;
-    return <TennisCourtSVG color={sc} />;
+  function togglePosition(key: string) {
+    setPositions((p) => {
+      const current = p[currentSport] ?? [];
+      const next = current.includes(key)
+        ? current.filter((k) => k !== key)
+        : [...current, key];
+      return { ...p, [currentSport]: next };
+    });
   }
 
   function getConfirmBtnText() {
@@ -356,7 +215,7 @@ export default function PositionSelectorScreen() {
   }
 
   return (
-    <View style={[styles.container, { backgroundColor: "transparent", paddingTop: topPad + 16, paddingBottom: botPad + 24 }]}>
+    <View style={[styles.container, { paddingTop: topPad + 16, paddingBottom: botPad + 24 }]}>
       <View style={[styles.progressRow, { paddingHorizontal: 4 }]}>
         <Pressable
           onPress={() => {
@@ -380,8 +239,8 @@ export default function PositionSelectorScreen() {
       </View>
 
       <Animated.View style={[styles.sportHeader, { transform: [{ translateY: slideAnim }], opacity: fadeAnim }]}>
-        <View style={[styles.sportBadge, { backgroundColor: sc + "15" }]}>
-          <Ionicons name={SPORT_ICONS[currentSport]} size={20} color={sc} />
+        <View style={[styles.sportBadge, { backgroundColor: sc + "15", borderColor: sc + "30", borderWidth: 1 }]}>
+          <Ionicons name={SPORT_ICONS[currentSport]} size={18} color={sc} />
           <Text style={[styles.sportStep, { color: sc }]}>
             {SPORT_LABELS[currentSport]}
           </Text>
@@ -394,28 +253,7 @@ export default function PositionSelectorScreen() {
         </Text>
       </Animated.View>
 
-      <Animated.View style={[styles.fieldContainer, { opacity: fadeAnim }]}>
-        <FieldDiagram />
-        {sportPositions.map((pos) => (
-          <PositionDot
-            key={pos.key}
-            pos={pos}
-            isSelected={positions[currentSport]?.includes(pos.key) ?? false}
-            color={sc}
-            onSelect={() =>
-              setPositions((p) => {
-                const current = p[currentSport] ?? [];
-                const next = current.includes(pos.key)
-                  ? current.filter((k) => k !== pos.key)
-                  : [...current, pos.key];
-                return { ...p, [currentSport]: next };
-              })
-            }
-          />
-        ))}
-      </Animated.View>
-
-      <Animated.View style={[styles.positionsList, { opacity: fadeAnim }]}>
+      <Animated.View style={[styles.positionsList, { opacity: fadeAnim, transform: [{ translateY: slideAnim }] }]}>
         {sportPositions.map((pos) => {
           const selected = positions[currentSport]?.includes(pos.key) ?? false;
           return (
@@ -423,27 +261,27 @@ export default function PositionSelectorScreen() {
               key={pos.key}
               style={[
                 styles.posRow,
-                selected ? [neu.inset, { backgroundColor: sc + "12" }] : [neu.raisedSm, { backgroundColor: "#fff" }],
+                selected
+                  ? { backgroundColor: sc + "15", borderColor: sc + "50", borderWidth: 1.5 }
+                  : [neu.raisedSm, { backgroundColor: "#fff", borderColor: "#E9ECEF", borderWidth: 1 }],
               ]}
-              onPress={() =>
-                setPositions((p) => {
-                  const current = p[currentSport] ?? [];
-                  const next = current.includes(pos.key)
-                    ? current.filter((k) => k !== pos.key)
-                    : [...current, pos.key];
-                  return { ...p, [currentSport]: next };
-                })
-              }
+              onPress={() => togglePosition(pos.key)}
             >
-              <View style={[styles.posIndicator, { backgroundColor: selected ? sc : "#DEE2E6" }]} />
-              <Text style={[styles.posLabel, { color: selected ? sc : "#6C757D", flex: 1, textAlign: "right" }]}>
+              <View style={[styles.posIndicator, { backgroundColor: selected ? sc : "#CED4DA" }]} />
+              <Text style={[styles.posLabel, { color: selected ? sc : "#495057", flex: 1, textAlign: "right" }]}>
                 {pos.label}
               </Text>
-              {selected && <Ionicons name="checkmark-circle" size={20} color={sc} />}
+              {selected && (
+                <View style={[styles.checkCircle, { backgroundColor: sc }]}>
+                  <Ionicons name="checkmark" size={13} color="#fff" />
+                </View>
+              )}
             </Pressable>
           );
         })}
       </Animated.View>
+
+      <View style={{ flex: 1 }} />
 
       {!!saveError && (
         <View style={[styles.saveErrorBox, { backgroundColor: "#EF6C0015" }]}>
@@ -453,7 +291,12 @@ export default function PositionSelectorScreen() {
       )}
 
       <Pressable
-        style={[styles.nextBtn, (canNext && !finishing) ? { backgroundColor: sc } : [neu.inset, { backgroundColor: BG }]]}
+        style={[
+          styles.nextBtn,
+          (canNext && !finishing)
+            ? { backgroundColor: sc }
+            : [neu.inset, { backgroundColor: BG }],
+        ]}
         onPress={handleNext}
         disabled={!canNext || finishing}
       >
@@ -479,7 +322,7 @@ export default function PositionSelectorScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, paddingHorizontal: 24, gap: 14 },
+  container: { flex: 1, paddingHorizontal: 24, gap: 16 },
   progressRow: { flexDirection: "row", alignItems: "center", gap: 8 },
   backBtn: {
     width: 42, height: 42, borderRadius: 21,
@@ -488,31 +331,22 @@ const styles = StyleSheet.create({
   sportHeader: { gap: 6, alignItems: "flex-end" },
   sportBadge: {
     flexDirection: "row", alignItems: "center", gap: 8,
-    paddingHorizontal: 12, paddingVertical: 6, borderRadius: 50, alignSelf: "flex-end",
+    paddingHorizontal: 14, paddingVertical: 7, borderRadius: 50, alignSelf: "flex-end",
   },
   sportStep: { fontSize: 13, fontFamily: "Cairo_600SemiBold" },
   sportTitle: { fontSize: 22, fontFamily: "Cairo_700Bold", textAlign: "right" },
   sportSub: { fontSize: 13, fontFamily: "Cairo_400Regular", textAlign: "right" },
-  fieldContainer: {
-    position: "relative", width: FIELD_W, height: FIELD_H,
-    alignSelf: "center",
-  },
-  dotWrap: {
-    width: 32, height: 32, borderRadius: 16,
-    alignItems: "center", justifyContent: "center",
-  },
-  dotLabel: {
-    marginTop: 4, paddingHorizontal: 8, paddingVertical: 2,
-    borderRadius: 8,
-  },
-  dotLabelText: { fontSize: 10, fontFamily: "Cairo_600SemiBold" },
-  positionsList: { gap: 8 },
+  positionsList: { gap: 10 },
   posRow: {
     flexDirection: "row", alignItems: "center", gap: 12,
-    paddingHorizontal: 16, paddingVertical: 12, borderRadius: 14,
+    paddingHorizontal: 18, paddingVertical: 16, borderRadius: 16,
   },
-  posIndicator: { width: 10, height: 10, borderRadius: 5 },
-  posLabel: { fontSize: 14, fontFamily: "Cairo_600SemiBold" },
+  posIndicator: { width: 11, height: 11, borderRadius: 5.5 },
+  posLabel: { fontSize: 15, fontFamily: "Cairo_600SemiBold" },
+  checkCircle: {
+    width: 22, height: 22, borderRadius: 11,
+    alignItems: "center", justifyContent: "center",
+  },
   nextBtn: {
     paddingVertical: 16, borderRadius: 50,
     flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8,
