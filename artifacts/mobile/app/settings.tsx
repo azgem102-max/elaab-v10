@@ -363,7 +363,7 @@ export default function SettingsScreen() {
     const nickname = user?.nickname ?? "مستخدم";
     const userId = user?.id;
     const domain = process.env.EXPO_PUBLIC_DOMAIN;
-    const profileUrl = userId && domain ? `https://${domain}/profile/${userId}` : null;
+    const profileUrl = userId && domain ? `https://${domain}/api/profile/${userId}` : null;
     const message = profileUrl
       ? `تحقق من ملفي الرياضي في تطبيق العب!\n${nickname} 🏆\n${profileUrl}`
       : `تحقق من ملفي الرياضي في تطبيق العب!\n${nickname} 🏆\nحمّل التطبيق الآن`;

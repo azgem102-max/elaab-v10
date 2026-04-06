@@ -282,8 +282,11 @@ export default function MatchDetailsScreen() {
 
   async function handleShareMatch() {
     if (!match) return;
-    const deepLink = `mobile://match-details?id=${match.id}`;
-    const shareText = `انضم معي في ${match.sessionType === "training" ? "تمرين" : "مباراة"} «${match.title}»\n📅 ${formatDate(match.date)} الساعة ${match.time}\n📍 ${match.venue}\n\n${deepLink}`;
+    const domain = process.env.EXPO_PUBLIC_DOMAIN;
+    const matchLink = domain ? `https://${domain}/api/match/${match.id}` : null;
+    const shareText = matchLink
+      ? `انضم معي في ${match.sessionType === "training" ? "تمرين" : "مباراة"} «${match.title}»\n📅 ${formatDate(match.date)} الساعة ${match.time}\n📍 ${match.venue}\n\n${matchLink}`
+      : `انضم معي في ${match.sessionType === "training" ? "تمرين" : "مباراة"} «${match.title}»\n📅 ${formatDate(match.date)} الساعة ${match.time}\n📍 ${match.venue}\nحمّل تطبيق العب للانضمام`;
     try {
       await Share.share({ message: shareText, title: match.title });
     } catch {}
@@ -296,8 +299,11 @@ export default function MatchDetailsScreen() {
       showToast("تعذّر إنشاء رابط الدعوة", "error");
       return;
     }
-    const inviteLink = `mobile://invite/${token}`;
-    const shareText = `دعوة للانضمام إلى ${match.sessionType === "training" ? "تمرين" : "مباراة"} «${match.title}»\n📅 ${formatDate(match.date)} الساعة ${match.time}\n📍 ${match.venue}\n\n${inviteLink}`;
+    const domain = process.env.EXPO_PUBLIC_DOMAIN;
+    const inviteLink = domain ? `https://${domain}/api/invite/${token}` : null;
+    const shareText = inviteLink
+      ? `دعوة للانضمام إلى ${match.sessionType === "training" ? "تمرين" : "مباراة"} «${match.title}»\n📅 ${formatDate(match.date)} الساعة ${match.time}\n📍 ${match.venue}\n\n${inviteLink}`
+      : `دعوة للانضمام إلى ${match.sessionType === "training" ? "تمرين" : "مباراة"} «${match.title}»\n📅 ${formatDate(match.date)} الساعة ${match.time}\n📍 ${match.venue}\nحمّل تطبيق العب للانضمام`;
     try {
       await Share.share({ message: shareText, title: `دعوة: ${match.title}` });
     } catch {}

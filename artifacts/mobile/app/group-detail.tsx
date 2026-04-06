@@ -235,8 +235,10 @@ export default function GroupDetailScreen() {
   }
 
   async function handleShareGroup() {
-    const deepLink = `mobile://group-detail?id=${groupSafe.id}`;
-    const shareText = `انضم لمجموعة "${groupSafe.name}" على تطبيق العب!\n${deepLink}`;
+    const domain = process.env.EXPO_PUBLIC_DOMAIN;
+    const shareText = domain
+      ? `انضم لمجموعة "${groupSafe.name}" على تطبيق العب!\nhttps://${domain}/api/group/${groupSafe.id}`
+      : `انضم لمجموعة "${groupSafe.name}" على تطبيق العب! حمّل التطبيق الآن`;
     try {
       await Share.share({ message: shareText, title: `مجموعة ${groupSafe.name}` });
     } catch {}
@@ -248,8 +250,11 @@ export default function GroupDetailScreen() {
       showToast("تعذّر إنشاء رابط الدعوة، حاول مجدداً");
       return;
     }
-    const deepLink = `mobile://invite/${token}`;
-    const shareText = `أُدعيت للانضمام إلى مجموعة "${groupSafe.name}" على تطبيق العب!\n${deepLink}`;
+    const domain = process.env.EXPO_PUBLIC_DOMAIN;
+    const inviteLink = domain ? `https://${domain}/api/invite/${token}` : null;
+    const shareText = inviteLink
+      ? `أُدعيت للانضمام إلى مجموعة "${groupSafe.name}" على تطبيق العب!\n${inviteLink}`
+      : `أُدعيت للانضمام إلى مجموعة "${groupSafe.name}" على تطبيق العب! حمّل التطبيق الآن`;
     try {
       await Share.share({ message: shareText, title: `دعوة لمجموعة ${groupSafe.name}` });
     } catch {}
