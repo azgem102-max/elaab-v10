@@ -256,7 +256,7 @@ export default function MatchDetailsScreen() {
   const sessionLabel = match.sessionType === "training" ? "تمرين" : "مباراة";
 
   const heroColor = sc;
-  const heroGradientEnd = sc + "CC";
+  const heroGradientEnd = sc + "99";
 
   const filledSlots = match.players.length;
   const availableSlots = match.maxPlayers - filledSlots;
@@ -268,6 +268,12 @@ export default function MatchDetailsScreen() {
     : availableSlots <= 2
     ? "#F59E0B"
     : "#22C55E";
+
+  const progressBarColor = progressPct >= 1
+    ? "#22C55E"
+    : progressPct >= 0.75
+    ? "#F59E0B"
+    : sc;
 
   const confirmedPlayers = match.players.filter((p) => p.attendance !== "absent");
   const pendingPlayers = match.players.filter((p) => p.attendance === "pending");
@@ -347,11 +353,12 @@ export default function MatchDetailsScreen() {
   return (
     <View style={[styles.container, { backgroundColor: "transparent" }]}>
       <LinearGradient
-        colors={[heroColor, heroGradientEnd]}
+        colors={[heroColor, heroGradientEnd, sc + "44"]}
         start={{ x: 0, y: 0 }}
         end={{ x: 1, y: 1 }}
         style={[styles.hero, { paddingTop: topPad + 8 }]}
       >
+        <View style={[StyleSheet.absoluteFill, { backgroundColor: "rgba(0,0,0,0.22)", borderRadius: 0 }]} pointerEvents="none" />
         <View style={styles.heroHeader}>
           <Pressable onPress={() => router.back()} style={styles.backBtn}>
             <View style={styles.backBtnInner}>
@@ -527,7 +534,7 @@ export default function MatchDetailsScreen() {
             </Text>
           </View>
 
-          <LiquidProgressBar progress={progressPct} sport={match.sport} height={6} />
+          <LiquidProgressBar progress={progressPct} sport={match.sport} height={8} overrideColor={progressBarColor} />
 
           {presentPlayers.length > 0 && (
             <View style={styles.playerGroup}>
@@ -862,14 +869,14 @@ export default function MatchDetailsScreen() {
         ) : (
           <Pressable style={[styles.footerBtn, { overflow: "hidden" }]} onPress={handleJoin}>
             <LinearGradient
-              colors={[sc, sc + "AA"]}
+              colors={[sc, sc + "BB", sc + "88"]}
               start={{ x: 0, y: 0 }}
               end={{ x: 1, y: 0 }}
-              style={styles.footerBtnGradient}
+              style={[styles.footerBtnGradient, styles.footerBtnGradientJoin]}
             >
-              <Ionicons name="add-circle-outline" size={20} color="#fff" />
-              <Text style={[styles.footerBtnText, { color: "#fff" }]}>
-                {costPerPlayer > 0 ? `انضم · ${costPerPlayer} ر.س` : `انضم لل${sessionLabel}`}
+              <Ionicons name="add-circle" size={24} color="#fff" />
+              <Text style={[styles.footerBtnText, styles.footerBtnTextJoin, { color: "#fff" }]}>
+                {costPerPlayer > 0 ? `انضم الآن · ${costPerPlayer} ر.س` : `انضم لل${sessionLabel}`}
               </Text>
             </LinearGradient>
           </Pressable>
@@ -1099,7 +1106,7 @@ function PlayerRow({
           <View
             style={[
               styles.pillToggle,
-              { backgroundColor: player.paymentStatus === "paid" ? "#22C55E18" : colors.surfaceContainerLow },
+              { backgroundColor: player.paymentStatus === "paid" ? "#22C55E22" : colors.surfaceContainerLow, borderWidth: 1, borderColor: player.paymentStatus === "paid" ? "#22C55E40" : "transparent" },
             ]}
           >
             <Ionicons
@@ -1107,8 +1114,11 @@ function PlayerRow({
               size={13}
               color={player.paymentStatus === "paid" ? "#22C55E" : colors.mutedForeground}
             />
+            <Text style={[styles.pillToggleText, { color: player.paymentStatus === "paid" ? "#22C55E" : colors.mutedForeground }]}>
+              {player.paymentStatus === "paid" ? "دفع" : "لم يدفع"}
+            </Text>
           </View>
-          <View style={[styles.pillToggle, { backgroundColor: attendanceBg }]}>
+          <View style={[styles.pillToggle, { backgroundColor: attendanceBg, borderWidth: 1, borderColor: attendanceColor + "30" }]}>
             <Ionicons name={attendanceIcon} size={13} color={attendanceColor} />
             <Text style={[styles.pillToggleText, { color: attendanceColor }]}>{attendanceLabel}</Text>
           </View>
@@ -1122,7 +1132,7 @@ const styles = StyleSheet.create({
   container: { flex: 1 },
   loading: { flex: 1, alignItems: "center", justifyContent: "center" },
 
-  hero: { paddingHorizontal: 20, paddingBottom: 16, gap: 8 },
+  hero: { paddingHorizontal: 20, paddingBottom: 20, gap: 10, minHeight: 250 },
   heroHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 2 },
   backBtn: { padding: 4 },
   backBtnInner: {
@@ -1132,7 +1142,7 @@ const styles = StyleSheet.create({
   },
   sportTag: { flexDirection: "row", gap: 4, paddingHorizontal: 12, paddingVertical: 5, borderRadius: 24, alignItems: "center" },
   sportTagText: { fontSize: 12, fontFamily: "Cairo_700Bold", color: "#fff" },
-  matchTitle: { fontSize: 22, fontFamily: "Cairo_700Bold", color: "#fff", textAlign: "right", lineHeight: 36 },
+  matchTitle: { fontSize: 27, fontFamily: "Cairo_700Bold", color: "#fff", textAlign: "right", lineHeight: 40 },
 
   heroMetaRow: { flexDirection: "row", gap: 8, justifyContent: "flex-end", alignItems: "center", flexWrap: "wrap" },
   heroMetaBadge: {
@@ -1218,9 +1228,9 @@ const styles = StyleSheet.create({
   playerGroupHeader: { flexDirection: "row", alignItems: "center", gap: 6, justifyContent: "flex-end", marginBottom: 4, paddingRight: 4 },
   playerGroupLabel: { fontSize: 13, fontFamily: "Cairo_700Bold" },
 
-  playerRow: { flexDirection: "row", alignItems: "center", gap: 10, marginBottom: 6, padding: 10 },
-  playerAvatar: { width: 42, height: 42, borderRadius: 21, alignItems: "center", justifyContent: "center", position: "relative" },
-  playerInitial: { fontSize: 17, fontFamily: "Cairo_700Bold" },
+  playerRow: { flexDirection: "row", alignItems: "center", gap: 10, marginBottom: 6, padding: 12 },
+  playerAvatar: { width: 46, height: 46, borderRadius: 23, alignItems: "center", justifyContent: "center", position: "relative" },
+  playerInitial: { fontSize: 19, fontFamily: "Cairo_700Bold" },
   reliabilityBadge: {
     position: "absolute", bottom: -2, right: -2,
     width: 16, height: 16, borderRadius: 8,
@@ -1277,7 +1287,9 @@ const styles = StyleSheet.create({
   footerBtnFull: { alignSelf: "stretch" as const },
   footerBtnLeave: { overflow: "hidden" },
   footerBtnGradient: { paddingVertical: 16, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8 },
+  footerBtnGradientJoin: { paddingVertical: 18 },
   footerBtnText: { fontSize: 17, fontFamily: "Cairo_700Bold" },
+  footerBtnTextJoin: { fontSize: 18 },
 
   toast: {
     position: "absolute", bottom: 110, left: 20, right: 20,

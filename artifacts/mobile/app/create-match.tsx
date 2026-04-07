@@ -6,7 +6,7 @@ import { LinearGradient } from "expo-linear-gradient";
 import * as Haptics from "expo-haptics";
 import * as Location from "expo-location";
 import { router, useLocalSearchParams } from "expo-router";
-import React, { useState, useRef, useEffect } from "react";
+import React, { useState, useRef, useEffect, useCallback } from "react";
 import { SportGradientButton } from "@/components/SportGradientButton";
 import { GlassScreenHeader } from "@/components/glass/GlassScreenHeader";
 import { getSportTheme } from "@/constants/sportTheme";
@@ -93,6 +93,31 @@ function interpolateColor(from: string, to: string, progress: number): string {
 function withAlpha(color: string, alpha: number): string {
   const { r, g, b } = hexToRgb(color);
   return `rgba(${r},${g},${b},${alpha})`;
+}
+
+function AnimatedCheckmark({ visible, color, size = 24 }: { visible: boolean; color: string; size?: number }) {
+  const scaleAnim = useRef(new Animated.Value(visible ? 1 : 0)).current;
+  const opacityAnim = useRef(new Animated.Value(visible ? 1 : 0)).current;
+
+  useEffect(() => {
+    if (visible) {
+      Animated.parallel([
+        Animated.spring(scaleAnim, { toValue: 1, useNativeDriver: true, damping: 12, stiffness: 280, mass: 0.6 }),
+        Animated.timing(opacityAnim, { toValue: 1, duration: 150, useNativeDriver: true }),
+      ]).start();
+    } else {
+      Animated.parallel([
+        Animated.timing(scaleAnim, { toValue: 0, duration: 100, useNativeDriver: true }),
+        Animated.timing(opacityAnim, { toValue: 0, duration: 100, useNativeDriver: true }),
+      ]).start();
+    }
+  }, [visible]);
+
+  return (
+    <Animated.View style={{ transform: [{ scale: scaleAnim }], opacity: opacityAnim }}>
+      <Ionicons name="checkmark-circle" size={size} color={color} />
+    </Animated.View>
+  );
 }
 
 interface SoftInputProps {
@@ -273,9 +298,9 @@ export default function CreateMatchScreen() {
     Animated.spring(slideAnim, {
       toValue: 0,
       useNativeDriver: false,
-      damping: 20,
-      stiffness: 180,
-      mass: 0.8,
+      damping: 18,
+      stiffness: 220,
+      mass: 0.7,
     }).start();
   }
 
@@ -417,34 +442,70 @@ export default function CreateMatchScreen() {
           <Pressable onPress={handleBack} style={[styles.backBtn, neu.raisedSm, { backgroundColor: colors.surfaceContainerLow }]}>
             <Ionicons name="chevron-forward" size={22} color={colors.onSurface} />
           </Pressable>
-          <Text style={[styles.navTitle, { color: colors.onSurface }]}>إنشاء مباراة</Text>
+          <View style={{ alignItems: "center", gap: 2 }}>
+            <Text style={[styles.navTitle, { color: colors.onSurface }]}>إنشاء مباراة</Text>
+            <Text style={[styles.navStepIndicator, { color: accentColor }]}>
+              {STEP_LABELS[currentStep]} · {currentStep + 1}/{TOTAL_STEPS}
+            </Text>
+          </View>
           <View style={{ width: 40 }} />
         </View>
       </GlassScreenHeader>
 
-      <View style={[styles.stepperContainer, { paddingHorizontal: 16, marginBottom: 4 }]}>
-        {STEP_LABELS.map((label, i) => (
-          <View key={i} style={styles.stepItem}>
-            {i < STEP_LABELS.length - 1 && (
-              <View style={[styles.stepLine, { backgroundColor: i < currentStep ? accentColor : colors.mutedForeground + "40" }]} />
-            )}
-            <View style={[
-              styles.stepDot,
-              i === currentStep && { backgroundColor: accentColor },
-              i < currentStep && { backgroundColor: accentColor },
-              i > currentStep && { backgroundColor: colors.mutedForeground + "25" },
-            ]}>
-              {i < currentStep ? (
-                <Ionicons name="checkmark" size={8} color="#fff" />
-              ) : (
-                <Text style={[styles.stepDotText, { color: i === currentStep ? "#fff" : colors.mutedForeground }]}>{i + 1}</Text>
-              )}
-            </View>
-            <Text style={[styles.stepLabel, { color: i === currentStep ? accentColor : i < currentStep ? accentColor : colors.mutedForeground }]}>
+      <View style={[styles.sportAccentBar, { backgroundColor: accentColor }]} />
+
+      <View style={[styles.stepperContainer, { paddingHorizontal: 16, marginBottom: 8 }]}>
+        <View style={[styles.stepProgressTrack, { backgroundColor: colors.mutedForeground + "20" }]}>
+          <Animated.View
+            style={[
+              styles.stepProgressFill,
+              {
+                backgroundColor: accentColor,
+                width: `${((currentStep) / (TOTAL_STEPS - 1)) * 100}%`,
+              },
+            ]}
+          />
+          {STEP_LABELS.map((label, i) => {
+            const isDone = i < currentStep;
+            const isActive = i === currentStep;
+            return (
+              <View
+                key={i}
+                style={[
+                  styles.stepNode,
+                  {
+                    left: `${(i / (TOTAL_STEPS - 1)) * 100}%`,
+                    backgroundColor: isDone || isActive ? accentColor : colors.surfaceContainerHigh,
+                    borderColor: isDone || isActive ? accentColor : colors.mutedForeground + "40",
+                    transform: [{ scale: isActive ? 1.25 : 1 }],
+                  },
+                ]}
+              >
+                {isDone ? (
+                  <Ionicons name="checkmark" size={9} color="#fff" />
+                ) : (
+                  <Text style={[styles.stepNodeText, { color: isActive ? "#fff" : colors.mutedForeground }]}>{i + 1}</Text>
+                )}
+              </View>
+            );
+          })}
+        </View>
+        <View style={styles.stepLabelsRow}>
+          {STEP_LABELS.map((label, i) => (
+            <Text
+              key={i}
+              style={[
+                styles.stepLabel,
+                {
+                  color: i === currentStep ? accentColor : i < currentStep ? accentColor + "CC" : colors.mutedForeground + "80",
+                  fontFamily: i === currentStep ? "Cairo_700Bold" : "Cairo_400Regular",
+                },
+              ]}
+            >
               {label}
             </Text>
-          </View>
-        ))}
+          ))}
+        </View>
       </View>
 
       <Animated.View style={{ flex: 1, transform: [{ translateX: slideAnim }] }}>
@@ -453,6 +514,7 @@ export default function CreateMatchScreen() {
           {/* Step 0: نوع الجلسة والخصوصية */}
           {currentStep === 0 && (
             <View style={styles.stepContent}>
+              <View style={[styles.stepTitleAccent, { backgroundColor: accentColor }]} />
               <Text style={[styles.stepTitle, { color: colors.onSurface }]}>نوع الجلسة</Text>
               <Text style={[styles.stepSubtitle, { color: colors.mutedForeground }]}>اختر نوع الجلسة وهل هي مفتوحة للجميع أم خاصة</Text>
 
@@ -464,18 +526,20 @@ export default function CreateMatchScreen() {
                       styles.typeCard,
                       neu.raised,
                       { flex: 1 },
-                      sessionType === "match" ? { backgroundColor: sportOpt.lightBg } : { backgroundColor: colors.surfaceContainerLow },
+                      sessionType === "match"
+                        ? { backgroundColor: sportOpt.lightBg, borderColor: accentColor }
+                        : { backgroundColor: colors.surfaceContainerLow, borderColor: "transparent" },
                     ]}
                     onPress={() => { setSessionType("match"); Haptics.selectionAsync(); }}
                   >
                     <View style={[styles.typeCardIcon, { backgroundColor: sessionType === "match" ? accentColor : colors.surfaceContainerHigh }]}>
-                      <Ionicons name="football-outline" size={24} color={sessionType === "match" ? "#fff" : colors.onSurfaceVariant} />
+                      <Ionicons name="football-outline" size={26} color={sessionType === "match" ? "#fff" : colors.onSurfaceVariant} />
                     </View>
                     <View style={styles.typeCardInfo}>
                       <Text style={[styles.typeCardTitle, { color: sessionType === "match" ? accentColor : colors.onSurface }]}>مباراة</Text>
                       <Text style={[styles.typeCardDesc, { color: colors.mutedForeground }]}>منافسة بين الفرق</Text>
                     </View>
-                    {sessionType === "match" && <Ionicons name="checkmark-circle" size={20} color={accentColor} />}
+                    <AnimatedCheckmark visible={sessionType === "match"} color={accentColor} />
                   </Pressable>
 
                   <Pressable
@@ -483,18 +547,20 @@ export default function CreateMatchScreen() {
                       styles.typeCard,
                       neu.raised,
                       { flex: 1 },
-                      sessionType === "training" ? { backgroundColor: sportOpt.lightBg } : { backgroundColor: colors.surfaceContainerLow },
+                      sessionType === "training"
+                        ? { backgroundColor: sportOpt.lightBg, borderColor: accentColor }
+                        : { backgroundColor: colors.surfaceContainerLow, borderColor: "transparent" },
                     ]}
                     onPress={() => { setSessionType("training"); Haptics.selectionAsync(); }}
                   >
                     <View style={[styles.typeCardIcon, { backgroundColor: sessionType === "training" ? accentColor : colors.surfaceContainerHigh }]}>
-                      <Ionicons name="barbell-outline" size={24} color={sessionType === "training" ? "#fff" : colors.onSurfaceVariant} />
+                      <Ionicons name="barbell-outline" size={26} color={sessionType === "training" ? "#fff" : colors.onSurfaceVariant} />
                     </View>
                     <View style={styles.typeCardInfo}>
                       <Text style={[styles.typeCardTitle, { color: sessionType === "training" ? accentColor : colors.onSurface }]}>تمرين</Text>
                       <Text style={[styles.typeCardDesc, { color: colors.mutedForeground }]}>جلسة تدريبية</Text>
                     </View>
-                    {sessionType === "training" && <Ionicons name="checkmark-circle" size={20} color={accentColor} />}
+                    <AnimatedCheckmark visible={sessionType === "training"} color={accentColor} />
                   </Pressable>
                 </View>
               </View>
@@ -505,7 +571,9 @@ export default function CreateMatchScreen() {
                   style={[
                     styles.typeCard,
                     neu.raised,
-                    isPublic ? { backgroundColor: sportOpt.lightBg } : { backgroundColor: colors.surfaceContainerLow },
+                    isPublic
+                      ? { backgroundColor: sportOpt.lightBg, borderColor: accentColor }
+                      : { backgroundColor: colors.surfaceContainerLow, borderColor: "transparent" },
                   ]}
                   onPress={() => { setIsPublic(true); setSelectedGroupId(undefined); Haptics.selectionAsync(); }}
                 >
@@ -516,14 +584,16 @@ export default function CreateMatchScreen() {
                     <Text style={[styles.typeCardTitle, { color: isPublic ? accentColor : colors.onSurface }]}>عامة</Text>
                     <Text style={[styles.typeCardDesc, { color: colors.mutedForeground }]}>مفتوحة لأي لاعب، تظهر في الاستكشاف</Text>
                   </View>
-                  {isPublic && <Ionicons name="checkmark-circle" size={24} color={accentColor} />}
+                  <AnimatedCheckmark visible={isPublic} color={accentColor} />
                 </Pressable>
 
                 <Pressable
                   style={[
                     styles.typeCard,
                     neu.raised,
-                    !isPublic ? { backgroundColor: sportOpt.lightBg } : { backgroundColor: colors.surfaceContainerLow },
+                    !isPublic
+                      ? { backgroundColor: sportOpt.lightBg, borderColor: accentColor }
+                      : { backgroundColor: colors.surfaceContainerLow, borderColor: "transparent" },
                   ]}
                   onPress={() => { setIsPublic(false); Haptics.selectionAsync(); }}
                 >
@@ -534,7 +604,7 @@ export default function CreateMatchScreen() {
                     <Text style={[styles.typeCardTitle, { color: !isPublic ? accentColor : colors.onSurface }]}>خاصة</Text>
                     <Text style={[styles.typeCardDesc, { color: colors.mutedForeground }]}>مرتبطة بمجموعة محددة، بدعوة فقط</Text>
                   </View>
-                  {!isPublic && <Ionicons name="checkmark-circle" size={24} color={accentColor} />}
+                  <AnimatedCheckmark visible={!isPublic} color={accentColor} />
                 </Pressable>
               </View>
             </View>
@@ -543,6 +613,7 @@ export default function CreateMatchScreen() {
           {/* Step 1: الرياضة */}
           {currentStep === 1 && (
             <View style={styles.stepContent}>
+              <View style={[styles.stepTitleAccent, { backgroundColor: accentColor }]} />
               <Text style={[styles.stepTitle, { color: colors.onSurface }]}>اختر الرياضة</Text>
               <Text style={[styles.stepSubtitle, { color: colors.mutedForeground }]}>الألوان ستتغير تدريجياً حسب رياضتك المختارة</Text>
 
@@ -553,7 +624,9 @@ export default function CreateMatchScreen() {
                     style={[
                       styles.sportCard,
                       neu.raised,
-                      sport === s.key ? { backgroundColor: s.lightBg } : { backgroundColor: colors.surfaceContainerLow },
+                      sport === s.key
+                        ? { backgroundColor: s.lightBg, borderWidth: 1.5, borderColor: s.color }
+                        : { backgroundColor: colors.surfaceContainerLow, borderWidth: 1.5, borderColor: "transparent" },
                     ]}
                     onPress={() => handleSportChange(s.key)}
                   >
@@ -569,7 +642,7 @@ export default function CreateMatchScreen() {
                         {s.key === "football" ? "حتى 22 لاعب" : "فردي (2) أو مزدوج (4)"}
                       </Text>
                     </View>
-                    {sport === s.key && <Ionicons name="checkmark-circle" size={24} color={s.color} />}
+                    <AnimatedCheckmark visible={sport === s.key} color={s.color} />
                   </Pressable>
                 ))}
               </View>
@@ -582,36 +655,40 @@ export default function CreateMatchScreen() {
                       style={[
                         styles.typeCard,
                         neu.raised,
-                        matchFormat === "single" ? { backgroundColor: sportOpt.lightBg } : { backgroundColor: colors.surfaceContainerLow },
+                        matchFormat === "single"
+                          ? { backgroundColor: sportOpt.lightBg, borderColor: accentColor }
+                          : { backgroundColor: colors.surfaceContainerLow, borderColor: "transparent" },
                       ]}
                       onPress={() => handleFormatChange("single")}
                     >
                       <View style={[styles.typeCardIcon, { backgroundColor: matchFormat === "single" ? accentColor : colors.surfaceContainerHigh }]}>
-                        <Ionicons name="person-outline" size={24} color={matchFormat === "single" ? "#fff" : colors.onSurfaceVariant} />
+                        <Ionicons name="person-outline" size={26} color={matchFormat === "single" ? "#fff" : colors.onSurfaceVariant} />
                       </View>
                       <View style={styles.typeCardInfo}>
                         <Text style={[styles.typeCardTitle, { color: matchFormat === "single" ? accentColor : colors.onSurface }]}>فردي (1 ضد 1)</Text>
                         <Text style={[styles.typeCardDesc, { color: colors.mutedForeground }]}>لاعبان فقط — مباراة فردية</Text>
                       </View>
-                      {matchFormat === "single" && <Ionicons name="checkmark-circle" size={24} color={accentColor} />}
+                      <AnimatedCheckmark visible={matchFormat === "single"} color={accentColor} />
                     </Pressable>
 
                     <Pressable
                       style={[
                         styles.typeCard,
                         neu.raised,
-                        matchFormat === "double" ? { backgroundColor: sportOpt.lightBg } : { backgroundColor: colors.surfaceContainerLow },
+                        matchFormat === "double"
+                          ? { backgroundColor: sportOpt.lightBg, borderColor: accentColor }
+                          : { backgroundColor: colors.surfaceContainerLow, borderColor: "transparent" },
                       ]}
                       onPress={() => handleFormatChange("double")}
                     >
                       <View style={[styles.typeCardIcon, { backgroundColor: matchFormat === "double" ? accentColor : colors.surfaceContainerHigh }]}>
-                        <Ionicons name="people-outline" size={24} color={matchFormat === "double" ? "#fff" : colors.onSurfaceVariant} />
+                        <Ionicons name="people-outline" size={26} color={matchFormat === "double" ? "#fff" : colors.onSurfaceVariant} />
                       </View>
                       <View style={styles.typeCardInfo}>
                         <Text style={[styles.typeCardTitle, { color: matchFormat === "double" ? accentColor : colors.onSurface }]}>مزدوج (2 ضد 2)</Text>
                         <Text style={[styles.typeCardDesc, { color: colors.mutedForeground }]}>أربعة لاعبين — مباراة مزدوجة</Text>
                       </View>
-                      {matchFormat === "double" && <Ionicons name="checkmark-circle" size={24} color={accentColor} />}
+                      <AnimatedCheckmark visible={matchFormat === "double"} color={accentColor} />
                     </Pressable>
                   </View>
                 </View>
@@ -622,6 +699,7 @@ export default function CreateMatchScreen() {
           {/* Step 2: العنوان والوصف */}
           {currentStep === 2 && (
             <View style={styles.stepContent}>
+              <View style={[styles.stepTitleAccent, { backgroundColor: accentColor }]} />
               <Text style={[styles.stepTitle, { color: colors.onSurface }]}>اسم المباراة</Text>
               <Text style={[styles.stepSubtitle, { color: colors.mutedForeground }]}>أعطِ مبارتك اسماً يعكس روحها</Text>
 
@@ -663,6 +741,7 @@ export default function CreateMatchScreen() {
           {/* Step 3: التاريخ والوقت */}
           {currentStep === 3 && (
             <View style={styles.stepContent}>
+              <View style={[styles.stepTitleAccent, { backgroundColor: accentColor }]} />
               <Text style={[styles.stepTitle, { color: colors.onSurface }]}>الموعد</Text>
               <Text style={[styles.stepSubtitle, { color: colors.mutedForeground }]}>متى ستُقام المباراة؟</Text>
 
@@ -728,6 +807,7 @@ export default function CreateMatchScreen() {
           {/* Step 4: الملعب */}
           {currentStep === 4 && (
             <View style={styles.stepContent}>
+              <View style={[styles.stepTitleAccent, { backgroundColor: accentColor }]} />
               <Text style={[styles.stepTitle, { color: colors.onSurface }]}>موقع الملعب</Text>
               <Text style={[styles.stepSubtitle, { color: colors.mutedForeground }]}>أين ستُقام المباراة؟</Text>
 
@@ -821,6 +901,7 @@ export default function CreateMatchScreen() {
           {/* Step 5: عدد اللاعبين والتكلفة */}
           {currentStep === 5 && (
             <View style={styles.stepContent}>
+              <View style={[styles.stepTitleAccent, { backgroundColor: accentColor }]} />
               <Text style={[styles.stepTitle, { color: colors.onSurface }]}>اللاعبون والتكلفة</Text>
               <Text style={[styles.stepSubtitle, { color: colors.mutedForeground }]}>حدد عدد المشاركين والقطة الإجمالية</Text>
 
@@ -897,6 +978,7 @@ export default function CreateMatchScreen() {
           {/* Step 6: المستوى والمجموعة والمراجعة */}
           {currentStep === 6 && (
             <View style={styles.stepContent}>
+              <View style={[styles.stepTitleAccent, { backgroundColor: accentColor }]} />
               <Text style={[styles.stepTitle, { color: colors.onSurface }]}>المراجعة والنشر</Text>
               <Text style={[styles.stepSubtitle, { color: colors.mutedForeground }]}>اختر مستوى اللاعبين ثم راجع المباراة قبل النشر</Text>
 
@@ -1074,21 +1156,29 @@ const styles = StyleSheet.create({
   navTitle: { fontSize: 18, fontFamily: "Cairo_700Bold", lineHeight: 28 },
   backBtn: { width: 40, height: 40, borderRadius: 20, alignItems: "center", justifyContent: "center" },
 
-  stepperContainer: { flexDirection: "row", alignItems: "flex-start", justifyContent: "center", marginBottom: 12 },
-  stepItem: { flexDirection: "column", alignItems: "center", gap: 4, position: "relative", flex: 1 },
-  stepDot: { width: 20, height: 20, borderRadius: 10, alignItems: "center", justifyContent: "center" },
-  stepDotText: { fontSize: 9, fontFamily: "Cairo_700Bold" },
-  stepLabel: { fontSize: 8, fontFamily: "Cairo_600SemiBold" },
-  stepLine: { position: "absolute", top: 9, left: "50%", right: "-50%", height: 2, zIndex: -1 },
+  stepperContainer: { flexDirection: "column", alignItems: "stretch", marginBottom: 4, gap: 8 },
+  stepProgressTrack: { height: 4, borderRadius: 2, position: "relative", marginHorizontal: 12, marginTop: 12 },
+  stepProgressFill: { height: 4, borderRadius: 2, position: "absolute", top: 0, left: 0 },
+  stepNode: {
+    position: "absolute", top: -9, width: 22, height: 22, borderRadius: 11,
+    alignItems: "center", justifyContent: "center", borderWidth: 2,
+    marginLeft: -11,
+  },
+  stepNodeText: { fontSize: 9, fontFamily: "Cairo_700Bold" },
+  stepLabelsRow: { flexDirection: "row", justifyContent: "space-between", paddingHorizontal: 4, marginTop: 4 },
+  stepLabel: { fontSize: 8 },
+  navStepIndicator: { fontSize: 11, fontFamily: "Cairo_600SemiBold" },
+  sportAccentBar: { height: 3, width: "100%", opacity: 0.75 },
 
   scroll: { paddingHorizontal: 20, gap: 0 },
   stepContent: { gap: 0, paddingBottom: 16 },
+  stepTitleAccent: { height: 4, width: 40, borderRadius: 2, alignSelf: "flex-end", marginBottom: 6, marginTop: 8 },
   stepTitle: { fontSize: 22, fontFamily: "Cairo_700Bold", textAlign: "right", lineHeight: 36, marginBottom: 4 },
   stepSubtitle: { fontSize: 14, fontFamily: "Cairo_400Regular", textAlign: "right", lineHeight: 22, marginBottom: 8 },
   sectionLabel: { fontSize: 14, fontFamily: "Cairo_700Bold", textAlign: "right" },
 
-  typeCard: { flexDirection: "row", alignItems: "center", gap: 14, padding: 16, borderRadius: 20 },
-  typeCardIcon: { width: 52, height: 52, borderRadius: 26, alignItems: "center", justifyContent: "center" },
+  typeCard: { flexDirection: "row", alignItems: "center", gap: 14, padding: 18, borderRadius: 24, borderWidth: 1.5, borderColor: "transparent" },
+  typeCardIcon: { width: 56, height: 56, borderRadius: 28, alignItems: "center", justifyContent: "center" },
   typeCardInfo: { flex: 1, gap: 2, alignItems: "flex-end" },
   typeCardTitle: { fontSize: 17, fontFamily: "Cairo_700Bold" },
   typeCardDesc: { fontSize: 12, fontFamily: "Cairo_400Regular", textAlign: "right", lineHeight: 20 },

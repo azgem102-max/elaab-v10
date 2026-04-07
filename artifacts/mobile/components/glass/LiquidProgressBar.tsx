@@ -23,6 +23,7 @@ interface LiquidProgressBarProps {
   sport: SportType;
   height?: number;
   showShimmer?: boolean;
+  overrideColor?: string;
 }
 
 export function LiquidProgressBar({
@@ -30,6 +31,7 @@ export function LiquidProgressBar({
   sport,
   height = 8,
   showShimmer = true,
+  overrideColor,
 }: LiquidProgressBarProps) {
   const sportTheme = getSportGlassTheme(sport);
   const animatedProgress = useSharedValue(0);
@@ -61,6 +63,9 @@ export function LiquidProgressBar({
     opacity: 0.4 + shimmerX.value * 0.3,
   }));
 
+  const gradStart = overrideColor ?? sportTheme.gradientStart;
+  const gradEnd = overrideColor ? overrideColor + "CC" : sportTheme.gradientEnd;
+
   return (
     <View style={[styles.track, { height, borderRadius: height / 2 }]}>
       <Animated.View
@@ -71,7 +76,7 @@ export function LiquidProgressBar({
         ]}
       >
         <LinearGradient
-          colors={[sportTheme.gradientStart, sportTheme.gradientEnd]}
+          colors={[gradStart, gradEnd]}
           start={{ x: 0, y: 0 }}
           end={{ x: 1, y: 0 }}
           style={[StyleSheet.absoluteFill, { borderRadius: height / 2 }]}
