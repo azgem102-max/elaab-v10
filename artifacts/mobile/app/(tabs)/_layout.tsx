@@ -90,7 +90,9 @@ export default function TabLayout() {
           tabBarInactiveTintColor: INACTIVE_COLOR,
           headerShown: false,
           tabBarShowLabel: false,
-          sceneStyle: { backgroundColor: "transparent" },
+          sceneStyle: {
+            backgroundColor: Platform.OS === "web" ? "#FBFBE2" : "transparent",
+          },
         }}
       >
         <Tabs.Screen

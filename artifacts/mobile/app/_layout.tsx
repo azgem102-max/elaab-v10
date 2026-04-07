@@ -222,7 +222,9 @@ function RootLayoutNav() {
       <Stack
         screenOptions={{
           headerShown: false,
-          contentStyle: { backgroundColor: "transparent" },
+          contentStyle: {
+            backgroundColor: Platform.OS === "web" ? "#FBFBE2" : "transparent",
+          },
         }}
       >
         <Stack.Screen name="index" options={{ animation: "fade" }} />
