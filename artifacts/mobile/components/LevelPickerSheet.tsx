@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useState } from "react";
 import {
   Dimensions,
   Modal,
+  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -196,9 +197,17 @@ function LevelGuideSheet({ visible, sport, onClose, onSelect }: LevelGuideSheetP
 
   useEffect(() => {
     if (visible) {
-      translateY.value = withSpring(0, { damping: 16, stiffness: 120 });
+      if (Platform.OS === "web") {
+        translateY.value = 0;
+      } else {
+        translateY.value = withSpring(0, { damping: 16, stiffness: 120 });
+      }
     } else {
-      translateY.value = withTiming(600, { duration: 220 });
+      if (Platform.OS === "web") {
+        translateY.value = 600;
+      } else {
+        translateY.value = withTiming(600, { duration: 220 });
+      }
     }
   }, [visible]);
 
@@ -379,7 +388,7 @@ interface LevelPickerSheetProps {
 
 export function LevelPickerSheet({ visible, sport, currentValue, onClose, onConfirm }: LevelPickerSheetProps) {
   const colors = useColors();
-  const translateY = useSharedValue(700);
+  const translateY = useSharedValue(Platform.OS === "web" ? 0 : 700);
 
   const levels = getLevelsForSport(sport);
   const defaultValue = currentValue ?? (levels.length > 2 ? levels[2].value : levels[0].value);
@@ -389,9 +398,17 @@ export function LevelPickerSheet({ visible, sport, currentValue, onClose, onConf
   useEffect(() => {
     if (visible) {
       setSelected(currentValue ?? defaultValue);
-      translateY.value = withSpring(0, { damping: 16, stiffness: 120 });
+      if (Platform.OS === "web") {
+        translateY.value = 0;
+      } else {
+        translateY.value = withSpring(0, { damping: 16, stiffness: 120 });
+      }
     } else {
-      translateY.value = withTiming(700, { duration: 220 });
+      if (Platform.OS === "web") {
+        translateY.value = 0;
+      } else {
+        translateY.value = withTiming(700, { duration: 220 });
+      }
     }
   }, [visible]);
 
