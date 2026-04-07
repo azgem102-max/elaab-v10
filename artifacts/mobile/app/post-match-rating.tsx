@@ -241,8 +241,8 @@ export default function PostMatchRatingScreen() {
   const hasAnyRating = ratedCount > 0;
 
   const CONFETTI_COLORS = ["#7B1FA2", "#1565C0", "#F57F17", "#2E7D32", "#C62828", "#0288D1"];
-  const CONFETTI_DOTS: { id: number; dotStyle: ConfettiDotStyle }[] = Array.from({ length: 22 }, (_, i) => {
-    const size = 8 + (i % 4) * 3;
+  const CONFETTI_DOTS: { id: number; dotStyle: ConfettiDotStyle }[] = Array.from({ length: 36 }, (_, i) => {
+    const size = 6 + (i % 5) * 4;
     return {
       id: i,
       dotStyle: {
@@ -251,8 +251,8 @@ export default function PostMatchRatingScreen() {
         height: size,
         borderRadius: size / 2,
         position: "absolute" as const,
-        left: `${3 + (i * 4.5) % 94}%` as DimensionValue,
-        bottom: "35%" as DimensionValue,
+        left: `${2 + (i * 2.7) % 96}%` as DimensionValue,
+        bottom: "30%" as DimensionValue,
       },
     };
   });
@@ -401,9 +401,9 @@ export default function PostMatchRatingScreen() {
               <Ionicons name="checkmark-circle" size={52} color="#fff" />
             </LinearGradient>
           </View>
-          <Text style={[styles.successTitle, { color: colors.onSurface }]}>شكراً على تقييمك!</Text>
+          <Text style={[styles.successTitle, { color: colors.onSurface }]}>🏆 أحسنت! تقييمك وصل</Text>
           <Text style={[styles.successSub, { color: colors.mutedForeground }]}>
-            يساعد تقييمك في بناء{"\n"}مجتمع رياضي موثوق
+            أنت تصنع فارقاً حقيقياً في{"\n"}مجتمعنا الرياضي — شكراً لك! 🌟
           </Text>
 
           {ratedPlayers.length > 0 && (
@@ -633,6 +633,79 @@ export default function PostMatchRatingScreen() {
 
 type ColorsType = ReturnType<typeof useColors>;
 
+function RatingOptionCard({
+  opt,
+  isSelected,
+  colors,
+  onPress,
+}: {
+  opt: typeof RATING_OPTIONS[0];
+  isSelected: boolean;
+  colors: ColorsType;
+  onPress: () => void;
+}) {
+  const scale = useRef(new Animated.Value(1)).current;
+
+  function handlePressIn() {
+    Animated.spring(scale, { toValue: 0.92, tension: 300, friction: 10, useNativeDriver: true }).start();
+  }
+
+  function handlePressOut() {
+    Animated.spring(scale, { toValue: 1, tension: 200, friction: 8, useNativeDriver: true }).start();
+  }
+
+  function handlePress() {
+    Animated.sequence([
+      Animated.spring(scale, { toValue: 0.88, tension: 400, friction: 8, useNativeDriver: true }),
+      Animated.spring(scale, { toValue: 1.06, tension: 200, friction: 6, useNativeDriver: true }),
+      Animated.spring(scale, { toValue: 1, tension: 200, friction: 8, useNativeDriver: true }),
+    ]).start();
+    onPress();
+  }
+
+  return (
+    <Pressable
+      onPressIn={handlePressIn}
+      onPressOut={handlePressOut}
+      onPress={handlePress}
+      android_ripple={{ color: opt.color + "20" }}
+      style={{ flex: 1 }}
+    >
+      <Animated.View
+        style={[
+          styles.ratingCard,
+          isSelected ? neu.inset : neu.raisedSm,
+          { backgroundColor: BG, transform: [{ scale }] },
+          isSelected && { backgroundColor: opt.color + "10" },
+        ]}
+      >
+        <View
+          style={[
+            styles.ratingEmojiWrap,
+            { backgroundColor: isSelected ? opt.color + "20" : opt.color + "0D", borderRadius: 18 },
+          ]}
+        >
+          <Ionicons name={opt.icon} size={36} color={isSelected ? opt.color : opt.color + "BB"} />
+        </View>
+        <Text style={[styles.ratingLabel, { color: isSelected ? opt.color : colors.onSurfaceVariant }]}>
+          {opt.label}
+        </Text>
+        <Text
+          style={[styles.ratingDesc, { color: isSelected ? opt.color + "BB" : colors.mutedForeground }]}
+          numberOfLines={2}
+        >
+          {opt.desc}
+        </Text>
+        {isSelected && (
+          <View style={[styles.checkMark, { backgroundColor: opt.color }]}>
+            <Ionicons name="checkmark" size={10} color="#fff" />
+          </View>
+        )}
+      </Animated.View>
+    </Pressable>
+  );
+}
+
 const LEVEL_VOTE_OPTIONS: { key: string; label: string; icon: "checkmark-circle-outline" | "arrow-down-circle-outline" | "arrow-up-circle-outline"; color: string }[] = [
   { key: "matching", label: "مطابق", icon: "checkmark-circle-outline", color: "#2E7D32" },
   { key: "lower", label: "مستواه أقل", icon: "arrow-down-circle-outline", color: "#E65100" },
@@ -684,6 +757,13 @@ function PlayerRatingCard({
 
   return (
     <SurfaceCard elevated style={styles.playerCard}>
+      <LinearGradient
+        colors={[sportTheme.cardGradientStart + "30", sportTheme.cardGradientEnd + "08"]}
+        start={{ x: 0, y: 0 }}
+        end={{ x: 1, y: 1 }}
+        style={styles.playerCardGradient}
+        pointerEvents="none"
+      />
       <View style={styles.playerHeader}>
         <View style={styles.playerInfo}>
           <Text style={[styles.playerName, { color: colors.onSurface }]}>{player.nickname}</Text>
@@ -733,40 +813,13 @@ function PlayerRatingCard({
         {RATING_OPTIONS.map((opt) => {
           const isSelected = selected === opt.key;
           return (
-            <Pressable
+            <RatingOptionCard
               key={opt.key}
-              style={[
-                styles.ratingCard,
-                isSelected ? neu.inset : neu.raisedSm,
-                { backgroundColor: BG },
-                isSelected && { backgroundColor: opt.color + "10" },
-              ]}
+              opt={opt}
+              isSelected={isSelected}
+              colors={colors}
               onPress={() => onRate(opt.key)}
-              android_ripple={{ color: opt.color + "20" }}
-            >
-              <View
-                style={[
-                  styles.ratingEmojiWrap,
-                  { backgroundColor: isSelected ? opt.color + "20" : opt.color + "0D", borderRadius: 14 },
-                ]}
-              >
-                <Text style={styles.ratingEmoji}>{opt.emoji}</Text>
-              </View>
-              <Text style={[styles.ratingLabel, { color: isSelected ? opt.color : colors.onSurfaceVariant }]}>
-                {opt.label}
-              </Text>
-              <Text
-                style={[styles.ratingDesc, { color: isSelected ? opt.color + "BB" : colors.mutedForeground }]}
-                numberOfLines={2}
-              >
-                {opt.desc}
-              </Text>
-              {isSelected && (
-                <View style={[styles.checkMark, { backgroundColor: opt.color }]}>
-                  <Ionicons name="checkmark" size={10} color="#fff" />
-                </View>
-              )}
-            </Pressable>
+            />
           );
         })}
       </View>
@@ -932,6 +985,15 @@ const styles = StyleSheet.create({
     gap: 14,
     backgroundColor: "#fff",
     flex: 1,
+    overflow: "hidden",
+  },
+  playerCardGradient: {
+    position: "absolute",
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    borderRadius: 20,
   },
   playerHeader: {
     flexDirection: "row",
@@ -1037,13 +1099,13 @@ const styles = StyleSheet.create({
     position: "relative",
   },
   ratingEmojiWrap: {
-    width: 52,
-    height: 52,
+    width: 62,
+    height: 62,
     alignItems: "center",
     justifyContent: "center",
   },
   ratingEmoji: {
-    fontSize: 26,
+    fontSize: 32,
   },
   ratingLabel: {
     fontSize: 13,

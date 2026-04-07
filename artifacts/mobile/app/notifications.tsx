@@ -360,8 +360,8 @@ function NotificationItem({
             />
 
             <View style={styles.notifContent}>
-              <View style={[styles.notifIcon, { backgroundColor: typeIconBg }]}>
-                <Ionicons name={TYPE_ICONS[notif.type]} size={20} color={typeColor} />
+              <View style={[styles.notifIcon, { backgroundColor: typeIconBg, shadowColor: typeColor, shadowOpacity: 0.2, shadowRadius: 6, shadowOffset: { width: 0, height: 2 }, elevation: 3 }]}>
+                <Ionicons name={TYPE_ICONS[notif.type]} size={24} color={typeColor} />
               </View>
 
               <View style={styles.notifTextCol}>
@@ -553,9 +553,9 @@ const styles = StyleSheet.create({
     alignItems: "flex-start",
   },
   notifIcon: {
-    width: 44,
-    height: 44,
-    borderRadius: 14,
+    width: 50,
+    height: 50,
+    borderRadius: 25,
     alignItems: "center",
     justifyContent: "center",
   },

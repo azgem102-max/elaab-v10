@@ -70,12 +70,19 @@ function SportCard({ sport, index }: { sport: typeof SPORTS[0]; index: number })
             transform: [{ rotate: rotation }, { translateY }, { scale: pressScale }],
             marginTop,
             opacity,
-            width: (width - 104) / 3,
+            width: (width - 96) / 3,
+            borderWidth: 1.5,
+            borderColor: sport.color + "55",
+            shadowColor: sport.color,
+            shadowOpacity: 0.18,
+            shadowRadius: 12,
+            shadowOffset: { width: 0, height: 4 },
+            elevation: 6,
           },
         ]}
       >
-        <View style={[styles.sportIconWrap, { borderRadius: 16, backgroundColor: sport.color + "18" }]}>
-          <Ionicons name={sport.icon} size={28} color={sport.color} />
+        <View style={[styles.sportIconWrap, { borderRadius: 18, backgroundColor: sport.color + "22" }]}>
+          <Ionicons name={sport.icon} size={32} color={sport.color} />
         </View>
         <Text style={[styles.sportLabel, { color: "#212529" }]}>{sport.label}</Text>
       </Animated.View>
@@ -127,14 +134,21 @@ export default function WelcomeScreen() {
     <View style={[styles.container, { backgroundColor: "transparent", paddingTop: topPad, paddingBottom: botPad + 24 }]}>
       <Animated.View style={[styles.topSection, { opacity: logoOpacity, transform: [{ scale: logoScale }] }]}>
         <View style={[styles.logoWrap, neu.raisedLg, { backgroundColor: "#fff" }]}>
-          <View style={[styles.logoInner, { backgroundColor: c.footballContainer }]}>
+          <LinearGradient
+            colors={[c.footballContainer, c.padelContainer]}
+            start={{ x: 0, y: 0 }}
+            end={{ x: 1, y: 1 }}
+            style={styles.logoInner}
+          >
             <Text style={[styles.logoText, { color: c.football }]}>ع</Text>
-          </View>
+          </LinearGradient>
         </View>
       </Animated.View>
 
       <Animated.View style={[styles.titleSection, { opacity: titleOpacity, transform: [{ translateY: titleTranslateY }] }]}>
-        <Text style={[styles.appName, { color: c.foreground }]}>العب</Text>
+        <Text style={[styles.appName, { color: c.foreground, textShadowColor: c.football + "44", textShadowOffset: { width: 0, height: 2 }, textShadowRadius: 8 }]}>
+          العب
+        </Text>
         <Text style={[styles.tagline, { color: c.mutedForeground }]}>
           مجتمع الرياضة الموثوق في المملكة
         </Text>
@@ -157,8 +171,8 @@ export default function WelcomeScreen() {
         ].map((f, i) => (
           <View key={i} style={[styles.featureRow, neu.raisedSm, { backgroundColor: c.surfaceContainerLowest }]}>
             <Text style={[styles.featureText, { color: c.foreground }]}>{f.text}</Text>
-            <View style={[styles.featureIcon, { borderRadius: 14, backgroundColor: f.color + "15" }]}>
-              <Ionicons name={f.icon} size={18} color={f.color} />
+            <View style={[styles.featureIcon, { borderRadius: 14, backgroundColor: f.color + "22" }]}>
+              <Ionicons name={f.icon} size={20} color={f.color} />
             </View>
           </View>
         ))}
@@ -170,12 +184,15 @@ export default function WelcomeScreen() {
           onPress={() => router.push("/phone")}
         >
           <LinearGradient
-            colors={[c.football, c.primaryLight]}
+            colors={[c.football, "#1B7E3C", c.primaryLight]}
             start={{ x: 0, y: 0 }}
             end={{ x: 1, y: 0 }}
             style={styles.startButtonGradient}
           >
-            <Text style={styles.startButtonText}>ابدأ الآن</Text>
+            <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+              <Ionicons name="rocket-outline" size={20} color="rgba(255,255,255,0.9)" />
+              <Text style={styles.startButtonText}>ابدأ الآن</Text>
+            </View>
             <View style={styles.startArrow}>
               <Ionicons name="chevron-back-outline" size={20} color={c.football} />
             </View>
@@ -202,18 +219,18 @@ const styles = StyleSheet.create({
     alignItems: "center", justifyContent: "center",
   },
   logoText: { fontSize: 38, fontFamily: "Cairo_900Black" },
-  appName: { fontSize: 46, fontFamily: "Cairo_900Black", letterSpacing: -1, lineHeight: 58 },
+  appName: { fontSize: 76, fontFamily: "Cairo_900Black", letterSpacing: -2, lineHeight: 90 },
   tagline: { fontSize: 15, fontFamily: "Cairo_400Regular", textAlign: "center", lineHeight: 24 },
   description: { fontSize: 13, fontFamily: "Cairo_400Regular", textAlign: "center", lineHeight: 20, marginTop: 2 },
-  cardsRow: { flexDirection: "row", gap: 14, alignItems: "center", justifyContent: "center" },
+  cardsRow: { flexDirection: "row", gap: 12, alignItems: "center", justifyContent: "center" },
   sportCard: {
-    paddingVertical: 22,
-    borderRadius: 24,
+    paddingVertical: 26,
+    borderRadius: 26,
     alignItems: "center",
     gap: 10,
   },
   sportIconWrap: {
-    width: 52, height: 52,
+    width: 58, height: 58,
     alignItems: "center", justifyContent: "center",
   },
   sportLabel: { fontSize: 11, fontFamily: "Cairo_700Bold", textAlign: "center" },
@@ -224,16 +241,16 @@ const styles = StyleSheet.create({
     borderRadius: 18,
   },
   featureIcon: {
-    width: 38, height: 38,
+    width: 40, height: 40,
     alignItems: "center", justifyContent: "center",
   },
-  featureText: { fontSize: 15, fontFamily: "Cairo_600SemiBold", lineHeight: 24 },
+  featureText: { fontSize: 16, fontFamily: "Cairo_600SemiBold", lineHeight: 24 },
   startButtonWrap: { width: "100%", gap: 12, alignItems: "center" },
   startButton: {
     width: "100%", borderRadius: 24, overflow: "hidden",
   },
   startButtonGradient: {
-    width: "100%", paddingVertical: 16,
+    width: "100%", height: 56,
     flexDirection: "row", alignItems: "center", justifyContent: "space-between",
     paddingHorizontal: 20,
   },

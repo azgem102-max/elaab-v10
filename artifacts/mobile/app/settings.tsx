@@ -450,7 +450,11 @@ export default function SettingsScreen() {
             }
           }}
         >
-          <Text style={[styles.sectionLabel, { color: colors.mutedForeground }]}>الإشعارات</Text>
+          <View style={styles.sectionHeaderRow}>
+            <View style={[styles.sectionHeaderLine, { backgroundColor: colors.border }]} />
+            <Text style={[styles.sectionLabel, { color: colors.mutedForeground }]}>الإشعارات</Text>
+            <View style={[styles.sectionHeaderLine, { backgroundColor: colors.border }]} />
+          </View>
           <View style={[styles.card, neu.raised, { backgroundColor: BG }]}>
             {Platform.OS !== "web" && notifPermissionStatus !== null && (
               <View style={styles.settingRow}>
@@ -475,19 +479,30 @@ export default function SettingsScreen() {
                 </View>
               </View>
             )}
-            {loaded && notifItems.map((item, i) => (
-              <View key={item.key} style={styles.settingRow}>
-                <PillToggle
-                  value={item.value}
-                  onToggle={() => handleToggle(item.key)}
-                  activeColor={item.color}
-                />
-                <View style={styles.settingText}>
-                  <Text style={[styles.settingLabel, { color: colors.onSurface }]}>{item.label}</Text>
-                  <Text style={[styles.settingSub, { color: colors.mutedForeground }]}>{item.sub}</Text>
+            {loaded && notifItems.map((item, i) => {
+              const notifIcons: Record<string, "football-outline" | "people-outline" | "star-outline" | "volume-high-outline"> = {
+                matchNotifs: "football-outline",
+                groupNotifs: "people-outline",
+                ratingNotifs: "star-outline",
+                soundEnabled: "volume-high-outline",
+              };
+              return (
+                <View key={item.key} style={styles.settingRow}>
+                  <PillToggle
+                    value={item.value}
+                    onToggle={() => handleToggle(item.key)}
+                    activeColor={item.color}
+                  />
+                  <View style={styles.settingText}>
+                    <Text style={[styles.settingLabel, { color: colors.onSurface }]}>{item.label}</Text>
+                    <Text style={[styles.settingSub, { color: colors.mutedForeground }]}>{item.sub}</Text>
+                  </View>
+                  <View style={[styles.notifIconCircle, { backgroundColor: item.color + "18" }]}>
+                    <Ionicons name={notifIcons[item.key]} size={17} color={item.color} />
+                  </View>
                 </View>
-              </View>
-            ))}
+              );
+            })}
             {loaded && (
               <View style={[styles.settingRow]}>
                 <View style={styles.reminderChips}>
@@ -513,7 +528,11 @@ export default function SettingsScreen() {
             )}
           </View>
 
-          <Text style={[styles.sectionLabel, { color: colors.mutedForeground }]}>الحساب</Text>
+          <View style={styles.sectionHeaderRow}>
+            <View style={[styles.sectionHeaderLine, { backgroundColor: colors.border }]} />
+            <Text style={[styles.sectionLabel, { color: colors.mutedForeground }]}>الحساب</Text>
+            <View style={[styles.sectionHeaderLine, { backgroundColor: colors.border }]} />
+          </View>
           <View style={[styles.card, neu.raised, { backgroundColor: BG }]}>
             <Pressable style={styles.menuRow} onPress={openEditProfile}>
               <Ionicons name="chevron-back" size={16} color={colors.mutedForeground} />
@@ -524,7 +543,11 @@ export default function SettingsScreen() {
             </Pressable>
           </View>
 
-          <Text style={[styles.sectionLabel, { color: colors.mutedForeground }]}>عن التطبيق</Text>
+          <View style={styles.sectionHeaderRow}>
+            <View style={[styles.sectionHeaderLine, { backgroundColor: colors.border }]} />
+            <Text style={[styles.sectionLabel, { color: colors.mutedForeground }]}>عن التطبيق</Text>
+            <View style={[styles.sectionHeaderLine, { backgroundColor: colors.border }]} />
+          </View>
           <View style={[styles.card, neu.raised, { backgroundColor: BG }]}>
             <View style={[styles.versionRow]}>
               <View style={[styles.menuIconBox, neu.raisedSm, { backgroundColor: colors.surfaceContainerLow }]}>
@@ -928,13 +951,23 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   scroll: { paddingHorizontal: 16, gap: 8 },
+  sectionHeaderRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+    marginTop: 14,
+    marginBottom: 6,
+  },
+  sectionHeaderLine: {
+    flex: 1,
+    height: 1,
+    opacity: 0.6,
+  },
   sectionLabel: {
     fontSize: 12,
-    fontFamily: "Cairo_600SemiBold",
-    textAlign: "right",
-    marginTop: 10,
-    marginBottom: 4,
-    letterSpacing: 0.3,
+    fontFamily: "Cairo_700Bold",
+    textAlign: "center",
+    letterSpacing: 0.5,
   },
   card: { borderRadius: 24, overflow: "hidden", padding: 4 },
   settingRow: {
@@ -1050,6 +1083,13 @@ const styles = StyleSheet.create({
     width: 32,
     height: 32,
     borderRadius: 16,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  notifIconCircle: {
+    width: 38,
+    height: 38,
+    borderRadius: 19,
     alignItems: "center",
     justifyContent: "center",
   },
