@@ -225,7 +225,7 @@ interface AppContextType {
   markAllNotificationsRead: () => void;
   clearAllNotifications: () => void;
   ratePlayer: (matchId: string, playerId: string, ratingType: RatingType) => Promise<void>;
-  submitRatings: (matchId: string, ratings: Record<string, RatingType>) => Promise<void>;
+  submitRatings: (matchId: string, ratings: Record<string, RatingType>, levelAccuracyVotes?: Record<string, string>) => Promise<void>;
   addNotification: (notif: Omit<Notification, "id" | "time" | "isRead">) => void;
 }
 
@@ -1104,7 +1104,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     });
   }, [matches, persist, addNotification]);
 
-  const submitRatings = useCallback(async (matchId: string, ratingsMap: Record<string, RatingType>) => {
+  const submitRatings = useCallback(async (matchId: string, ratingsMap: Record<string, RatingType>, levelAccuracyVotes?: Record<string, string>) => {
     let previousMatches: Match[] = [];
 
     setMatches((prev) => {
@@ -1124,7 +1124,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     });
 
     try {
-      await api.rateMatch(matchId, ratingsMap as Record<string, string>);
+      await api.rateMatch(matchId, ratingsMap as Record<string, string>, levelAccuracyVotes);
     } catch (err) {
       setMatches(() => {
         persist({ matches: previousMatches });

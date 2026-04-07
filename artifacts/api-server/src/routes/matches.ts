@@ -164,6 +164,17 @@ async function buildMatchDetails(match: typeof matchesTable.$inferSelect, req?: 
         rel = Math.min(100, attendanceScore + ratingBonus);
       }
 
+      let skillLevelNumeric: number | null = null;
+      if (match.sport === "padel" || match.sport === "tennis") {
+        try {
+          const sportProfiles = u?.sportProfiles ? JSON.parse(u.sportProfiles) : {};
+          const sportProfile = sportProfiles[match.sport];
+          if (sportProfile && typeof sportProfile.skillLevelNumeric === "number") {
+            skillLevelNumeric = sportProfile.skillLevelNumeric;
+          }
+        } catch {}
+      }
+
       return {
         id: row.userId,
         nickname: u?.name ?? "مستخدم",
@@ -173,6 +184,7 @@ async function buildMatchDetails(match: typeof matchesTable.$inferSelect, req?: 
         position: row.position ?? "لاعب",
         attendance: row.attendanceStatus ?? (row.attended ? "present" : "pending"),
         paymentStatus: row.paid ? "paid" : "pending",
+        skillLevelNumeric,
       };
     })
   );
@@ -906,7 +918,7 @@ router.patch("/matches/:id/players/:userId/payment", requireAuth, async (req: Au
 router.post("/matches/:id/rate", requireAuth, async (req: AuthRequest, res: Response) => {
   const matchId = getParam(req.params["id"] as string);
   const raterId = req.user.userId;
-  const body = (req.body ?? {}) as { userId?: string; score?: number; ratings?: Record<string, string> };
+  const body = (req.body ?? {}) as { userId?: string; score?: number; ratings?: Record<string, string>; levelAccuracyVotes?: Record<string, string> };
 
   const match = await db.query.matchesTable.findFirst({
     where: eq(matchesTable.id, matchId),
@@ -937,6 +949,7 @@ router.post("/matches/:id/rate", requireAuth, async (req: AuthRequest, res: Resp
     }
 
     const VALID_TYPES = ["artist", "rock", "bolt"] as const;
+    const VALID_LEVEL_VOTES = ["matching", "lower", "higher"] as const;
     const BADGE_LABELS: Record<string, string> = { artist: "فنان 🎨", rock: "صخرة 💪", bolt: "صاعقة ⚡" };
 
     const raterUser = await db.query.usersTable.findFirst({ where: eq(usersTable.id, raterId) });
@@ -946,6 +959,10 @@ router.post("/matches/:id/rate", requireAuth, async (req: AuthRequest, res: Resp
     const notifiedUsers = new Set<string>();
     let newRatingsCount = 0;
     let skippedDuplicates = 0;
+
+    const levelVotes = (body.levelAccuracyVotes && typeof body.levelAccuracyVotes === "object")
+      ? body.levelAccuracyVotes
+      : {};
 
     for (const [ratedId, type] of Object.entries(body.ratings)) {
       if (!VALID_TYPES.includes(type as typeof VALID_TYPES[number])) continue;
@@ -975,6 +992,12 @@ router.post("/matches/:id/rate", requireAuth, async (req: AuthRequest, res: Resp
         continue;
       }
 
+      const rawLevelVote = levelVotes[ratedId];
+      const sportSupportsLevelVote = match.sport === "padel" || match.sport === "tennis";
+      const levelAccuracyVote = (sportSupportsLevelVote && rawLevelVote && VALID_LEVEL_VOTES.includes(rawLevelVote as typeof VALID_LEVEL_VOTES[number]))
+        ? rawLevelVote
+        : null;
+
       try {
         await db.insert(ratingsTable).values({
           id: generateId("r_"),
@@ -983,6 +1006,7 @@ router.post("/matches/:id/rate", requireAuth, async (req: AuthRequest, res: Resp
           ratedUserId: ratedId,
           score: 5,
           ratingType: type,
+          levelAccuracyVote,
         });
         newRatingsCount++;
 
@@ -996,6 +1020,58 @@ router.post("/matches/:id/rate", requireAuth, async (req: AuthRequest, res: Resp
             `${raterName} منحك شارة "${badgeLabel}" في مباراة "${match.title}"`,
             matchId,
           );
+        }
+
+        if (levelAccuracyVote && levelAccuracyVote !== "matching") {
+          const previousVotesForSport = await db
+            .select({ levelAccuracyVote: ratingsTable.levelAccuracyVote })
+            .from(ratingsTable)
+            .innerJoin(matchesTable, eq(ratingsTable.matchId, matchesTable.id))
+            .where(and(
+              eq(ratingsTable.ratedUserId, ratedId),
+              eq(matchesTable.sport, match.sport),
+              eq(ratingsTable.levelAccuracyVote, levelAccuracyVote),
+            ));
+
+          const previousCount = previousVotesForSport.length - 1;
+
+          if (previousCount === 0) {
+            if (levelAccuracyVote === "lower") {
+              await sendNotification(
+                ratedId,
+                "rating",
+                "ملاحظة حول مستواك 💪",
+                "لاحظ أحد اللاعبين أن مستواك الفعلي قد يكون أقل مما هو مسجل 💪 الجميع بدأ من الصفر — استمر في التحسن!",
+                matchId,
+              );
+            } else if (levelAccuracyVote === "higher") {
+              await sendNotification(
+                ratedId,
+                "rating",
+                "مستواك أعلى مما هو مسجل! 🌟",
+                "أحد اللاعبين يشعر أن مستواك أعلى مما هو مسجل 🌟 ربما حان وقت تحديث ملفك!",
+                matchId,
+              );
+            }
+          } else if (previousCount === 2) {
+            if (levelAccuracyVote === "lower") {
+              await sendNotification(
+                ratedId,
+                "rating",
+                "اقتراح لمراجعة مستواك",
+                "لاحظ عدة لاعبين أن مستواك المسجل قد يكون أعلى من أدائك الفعلي. فكّر في مراجعة مستواك للأسفل.",
+                matchId,
+              );
+            } else if (levelAccuracyVote === "higher") {
+              await sendNotification(
+                ratedId,
+                "rating",
+                "حان وقت رفع مستواك! 🚀",
+                "لاحظ عدة لاعبين أن أداءك يفوق مستواك المسجل. فكّر في تحديث ملفك برفع مستواك!",
+                matchId,
+              );
+            }
+          }
         }
       } catch (insertErr: unknown) {
         const isUniqueViolation =

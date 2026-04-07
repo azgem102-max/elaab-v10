@@ -1,5 +1,6 @@
 import { useApp, RatingType, reliabilityColor, formatDate, sportLabel, MatchPlayer, AttendanceStatus, PaymentStatus } from "@/context/AppContext";
-import type { Match } from "@/context/AppContext";
+import type { Match, Player } from "@/context/AppContext";
+import { getLevelsForSport } from "@/components/LevelPickerSheet";
 import { api } from "@/services/api";
 import { useColors } from "@/hooks/useColors";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
@@ -94,7 +95,7 @@ export default function PostMatchRatingScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { matches, user, submitRatings } = useApp();
+  const { matches, user, submitRatings, allPlayers } = useApp();
   const topPad = Platform.OS === "web" ? 67 : insets.top;
   const botPad = Platform.OS === "web" ? 34 : insets.bottom;
 
@@ -103,6 +104,7 @@ export default function PostMatchRatingScreen() {
   const [loadingMatch, setLoadingMatch] = useState(!!id);
   const [fetchError, setFetchError] = useState(false);
   const [ratings, setRatings] = useState<Record<string, RatingType | null>>({});
+  const [levelAccuracyVotes, setLevelAccuracyVotes] = useState<Record<string, string>>({});
   const [currentIndex, setCurrentIndex] = useState(0);
   const [submitted, setSubmitted] = useState(false);
   const [submitting, setSubmitting] = useState(false);
@@ -123,19 +125,31 @@ export default function PostMatchRatingScreen() {
     setFetchError(false);
     api.getMatch(id).then((res) => {
       const m = res.match;
-      const players: MatchPlayer[] = (m.players ?? []).map((p) => ({
-        id: p.id,
-        nickname: p.nickname,
-        sports: [],
-        sportProfiles: {},
-        matchesPlayed: p.matchesPlayed ?? 0,
-        reliability: p.reliability,
-        badges: p.badges ?? [],
-        rating: { artist: 0, rock: 0, bolt: 0 },
-        attendance: p.attendance as AttendanceStatus,
-        paymentStatus: p.paymentStatus as PaymentStatus,
-        position: p.position,
-      }));
+      const matchSport = m.sport as Match["sport"];
+      const players: MatchPlayer[] = (m.players ?? []).map((p) => {
+        const sportProfilesMap: MatchPlayer["sportProfiles"] = {};
+        if ((matchSport === "padel" || matchSport === "tennis") && typeof (p as Record<string, unknown>).skillLevelNumeric === "number") {
+          sportProfilesMap[matchSport] = {
+            sport: matchSport,
+            skillLevel: "متوسط",
+            skillLevelNumeric: (p as Record<string, unknown>).skillLevelNumeric as number,
+            position: [],
+          };
+        }
+        return {
+          id: p.id,
+          nickname: p.nickname,
+          sports: matchSport ? [matchSport] : [],
+          sportProfiles: sportProfilesMap,
+          matchesPlayed: p.matchesPlayed ?? 0,
+          reliability: p.reliability,
+          badges: p.badges ?? [],
+          rating: { artist: 0, rock: 0, bolt: 0 },
+          attendance: p.attendance as AttendanceStatus,
+          paymentStatus: p.paymentStatus as PaymentStatus,
+          position: p.position,
+        };
+      });
       if (m.hasRated) {
         setAlreadyRated(true);
       }
@@ -334,7 +348,10 @@ export default function PostMatchRatingScreen() {
     }
 
     try {
-      await submitRatings(match.id, batchRatings);
+      const filteredVotes = Object.fromEntries(
+        Object.entries(levelAccuracyVotes).filter(([, v]) => v !== undefined && v !== "")
+      );
+      await submitRatings(match.id, batchRatings, Object.keys(filteredVotes).length > 0 ? filteredVotes : undefined);
     } catch (err) {
       setSubmitting(false);
       const msg = err instanceof Error ? err.message : "تعذّر إرسال التقييمات، يرجى المحاولة مجدداً";
@@ -547,6 +564,14 @@ export default function PostMatchRatingScreen() {
                   colors={colors}
                   selected={ratings[currentPlayer.id] ?? null}
                   onRate={(type) => handleRate(currentPlayer.id, type)}
+                  levelAccuracyVote={levelAccuracyVotes[currentPlayer.id] ?? null}
+                  onLevelVote={(vote) => {
+                    setLevelAccuracyVotes((prev) => ({
+                      ...prev,
+                      [currentPlayer.id]: prev[currentPlayer.id] === vote ? "" : vote,
+                    }));
+                  }}
+                  playerProfile={allPlayers.find((p) => p.id === currentPlayer.id) ?? null}
                 />
               </Animated.View>
             )}
@@ -608,6 +633,12 @@ export default function PostMatchRatingScreen() {
 
 type ColorsType = ReturnType<typeof useColors>;
 
+const LEVEL_VOTE_OPTIONS: { key: string; label: string; icon: "checkmark-circle-outline" | "arrow-down-circle-outline" | "arrow-up-circle-outline"; color: string }[] = [
+  { key: "matching", label: "مطابق", icon: "checkmark-circle-outline", color: "#2E7D32" },
+  { key: "lower", label: "مستواه أقل", icon: "arrow-down-circle-outline", color: "#E65100" },
+  { key: "higher", label: "مستواه أعلى", icon: "arrow-up-circle-outline", color: "#0277BD" },
+];
+
 function PlayerRatingCard({
   player,
   match,
@@ -615,6 +646,9 @@ function PlayerRatingCard({
   colors,
   selected,
   onRate,
+  levelAccuracyVote,
+  onLevelVote,
+  playerProfile,
 }: {
   player: MatchPlayer;
   match: Match;
@@ -622,11 +656,31 @@ function PlayerRatingCard({
   colors: ColorsType;
   selected: RatingType | null;
   onRate: (type: RatingType) => void;
+  levelAccuracyVote: string | null;
+  onLevelVote: (vote: string) => void;
+  playerProfile: Player | null;
 }) {
   const relColor = reliabilityColor(player.reliability, colors);
   const selectedOpt = selected ? RATING_OPTIONS.find((o) => o.key === selected) ?? null : null;
   const sportPosArr = player.sportProfiles[match.sport]?.position ?? [];
   const position = player.position || (sportPosArr.length > 0 ? sportPosArr[0] : "لاعب");
+
+  const matchSport = match.sport as "padel" | "tennis" | "football";
+  const skillLevelNumericFromPlayer = (matchSport === "padel" || matchSport === "tennis")
+    ? (player.sportProfiles[matchSport]?.skillLevelNumeric ?? playerProfile?.sportProfiles?.[matchSport]?.skillLevelNumeric ?? null)
+    : null;
+  const skillLevelNumeric = skillLevelNumericFromPlayer;
+  const showLevelQuestion = (matchSport === "padel" || matchSport === "tennis") && skillLevelNumeric != null;
+  const levelLabel = (() => {
+    if (!skillLevelNumeric || (matchSport !== "padel" && matchSport !== "tennis")) return null;
+    const levels = getLevelsForSport(matchSport);
+    if (levels.length === 0) return null;
+    const level = levels.find((l) => l.value === skillLevelNumeric) ?? levels.reduce((prev, curr) =>
+      Math.abs(curr.value - skillLevelNumeric) < Math.abs(prev.value - skillLevelNumeric) ? curr : prev
+    );
+    return `${skillLevelNumeric.toFixed(1)} — ${level.name}`;
+  })();
+  const sportDisplayName = match.sport === "padel" ? "البادل" : "التنس";
 
   return (
     <SurfaceCard elevated style={styles.playerCard}>
@@ -716,6 +770,45 @@ function PlayerRatingCard({
           );
         })}
       </View>
+
+      {showLevelQuestion && (
+        <View style={[styles.levelVoteSection, { borderTopColor: colors.border }]}>
+          <Text style={[styles.levelVoteQuestion, { color: colors.onSurface }]}>
+            هل مستوى {player.nickname} في {sportDisplayName}
+            {levelLabel ? ` (${levelLabel})` : ""} مطابق لأدائه؟
+          </Text>
+          <Text style={[styles.levelVoteOptional, { color: colors.mutedForeground }]}>اختياري</Text>
+          <View style={styles.levelVoteButtons}>
+            {LEVEL_VOTE_OPTIONS.map((opt) => {
+              const isVoted = levelAccuracyVote === opt.key;
+              return (
+                <Pressable
+                  key={opt.key}
+                  onPress={() => {
+                    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                    onLevelVote(opt.key);
+                  }}
+                  style={[
+                    styles.levelVoteBtn,
+                    isVoted ? neu.insetSm : neu.raisedSm,
+                    { backgroundColor: isVoted ? opt.color + "15" : BG },
+                    isVoted && { borderColor: opt.color, borderWidth: 1 },
+                  ]}
+                >
+                  <Ionicons
+                    name={opt.icon}
+                    size={16}
+                    color={isVoted ? opt.color : colors.mutedForeground}
+                  />
+                  <Text style={[styles.levelVoteBtnText, { color: isVoted ? opt.color : colors.onSurfaceVariant }]}>
+                    {opt.label}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </View>
+        </View>
+      )}
     </SurfaceCard>
   );
 }
@@ -1085,6 +1178,43 @@ const styles = StyleSheet.create({
   },
   actionBtnText: {
     fontSize: 14,
+    fontFamily: "Cairo_700Bold",
+  },
+
+  levelVoteSection: {
+    borderTopWidth: 1,
+    paddingTop: 12,
+    gap: 8,
+  },
+  levelVoteQuestion: {
+    fontSize: 13,
+    fontFamily: "Cairo_600SemiBold",
+    textAlign: "right",
+    lineHeight: 20,
+  },
+  levelVoteOptional: {
+    fontSize: 11,
+    fontFamily: "Cairo_400Regular",
+    textAlign: "right",
+  },
+  levelVoteButtons: {
+    flexDirection: "row",
+    gap: 6,
+  },
+  levelVoteBtn: {
+    flex: 1,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 4,
+    paddingVertical: 8,
+    paddingHorizontal: 6,
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: "transparent",
+  },
+  levelVoteBtnText: {
+    fontSize: 11,
     fontFamily: "Cairo_700Bold",
   },
 });

@@ -296,10 +296,10 @@ export const api = {
       method: "DELETE",
     }),
 
-  rateMatch: (id: string, ratings: Record<string, string>) =>
+  rateMatch: (id: string, ratings: Record<string, string>, levelAccuracyVotes?: Record<string, string>) =>
     apiFetch<{ success: boolean }>(`/matches/${id}/rate`, {
       method: "POST",
-      body: JSON.stringify({ ratings }),
+      body: JSON.stringify({ ratings, ...(levelAccuracyVotes && Object.keys(levelAccuracyVotes).length > 0 ? { levelAccuracyVotes } : {}) }),
     }),
 
   listGroups: (params?: { q?: string; sport?: string }) => {
