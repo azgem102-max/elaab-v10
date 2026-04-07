@@ -25,13 +25,13 @@ interface GlassCardProps {
 
 const variantConfig = {
   light: {
-    bg: glassColors.white[60],
+    bg: glassColors.white[75],
     intensity: glassBlur.light,
     shadow: glassShadow.soft,
     tint: "light" as const,
   },
   medium: {
-    bg: glassColors.white[50],
+    bg: glassColors.white[60],
     intensity: glassBlur.medium,
     shadow: glassShadow.medium,
     tint: "light" as const,
@@ -43,7 +43,7 @@ const variantConfig = {
     tint: "dark" as const,
   },
   sport: {
-    bg: glassColors.white[50],
+    bg: glassColors.white[60],
     intensity: glassBlur.medium,
     shadow: glassShadow.soft,
     tint: "light" as const,
@@ -124,6 +124,6 @@ const styles = StyleSheet.create({
     start: 0,
     end: 0,
     height: 1,
-    backgroundColor: glassColors.white[30],
+    backgroundColor: glassColors.white[40],
   },
 });

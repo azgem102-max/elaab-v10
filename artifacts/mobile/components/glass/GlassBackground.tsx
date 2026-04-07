@@ -29,8 +29,8 @@ export function GlassBackground({ children }: GlassBackgroundProps) {
   ];
 
   const radialColor = sportTheme
-    ? sportTheme.glassColor.replace(/[\d.]+\)$/, "0.12)")
-    : "rgba(251, 251, 226, 0.08)";
+    ? sportTheme.glassColor.replace(/[\d.]+\)$/, "0.18)")
+    : "rgba(251, 251, 226, 0.15)";
 
   return (
     <View style={styles.container}>
@@ -67,7 +67,7 @@ const styles = StyleSheet.create({
   },
   radialCenter: {
     position: "absolute",
-    top: SCREEN_H * 0.15,
+    top: SCREEN_H * 0.05,
     start: (SCREEN_W - RADIAL_SIZE) / 2,
     width: RADIAL_SIZE,
     height: RADIAL_SIZE,
@@ -80,6 +80,6 @@ const styles = StyleSheet.create({
     borderRadius: RADIAL_SIZE / 2,
   },
   noiseOverlay: {
-    backgroundColor: "rgba(128, 128, 128, 0.015)",
+    backgroundColor: "rgba(128, 128, 128, 0.03)",
   },
 });

@@ -49,24 +49,24 @@ export const typography = {
 
   displaySm: {
     fontFamily: fontFamilyBlack,
-    fontSize: 22,
-    lineHeight: lineHeight(22),
+    fontSize: 24,
+    lineHeight: lineHeight(24),
     letterSpacing: -0.1,
     writingDirection: "rtl",
   } as TextStyle,
 
   headline: {
     fontFamily: fontFamilyBold,
-    fontSize: 22,
-    lineHeight: lineHeight(22),
+    fontSize: 24,
+    lineHeight: lineHeight(24),
     letterSpacing: 0,
     writingDirection: "rtl",
   } as TextStyle,
 
   headlineSm: {
     fontFamily: fontFamilyBold,
-    fontSize: 18,
-    lineHeight: lineHeight(18),
+    fontSize: 20,
+    lineHeight: lineHeight(20),
     letterSpacing: 0,
     writingDirection: "rtl",
   } as TextStyle,

@@ -32,8 +32,8 @@ export function GlassScreenHeader({ children, style }: GlassScreenHeaderProps) {
             StyleSheet.absoluteFill,
             {
               backgroundColor: isDark
-                ? "rgba(33, 37, 41, 0.60)"
-                : "rgba(251, 251, 226, 0.55)",
+                ? "rgba(33, 37, 41, 0.70)"
+                : "rgba(253, 253, 240, 0.75)",
               backdropFilter: `blur(${glassBlur.medium}px)`,
               WebkitBackdropFilter: `blur(${glassBlur.medium}px)`,
             } as ViewStyle,
@@ -48,8 +48,8 @@ export function GlassScreenHeader({ children, style }: GlassScreenHeaderProps) {
             StyleSheet.absoluteFill,
             {
               backgroundColor: isDark
-                ? "rgba(33, 37, 41, 0.50)"
-                : "rgba(251, 251, 226, 0.45)",
+                ? "rgba(33, 37, 41, 0.60)"
+                : "rgba(253, 253, 240, 0.65)",
             },
           ]}
         />
@@ -74,6 +74,6 @@ const styles = StyleSheet.create({
     start: 0,
     end: 0,
     height: 1,
-    backgroundColor: glassColors.white[10],
+    backgroundColor: glassColors.white[35],
   },
 });

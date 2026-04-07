@@ -10,10 +10,12 @@ export const glassColors = {
     15: "rgba(255, 255, 255, 0.15)",
     20: "rgba(255, 255, 255, 0.20)",
     30: "rgba(255, 255, 255, 0.30)",
+    35: "rgba(255, 255, 255, 0.35)",
     40: "rgba(255, 255, 255, 0.40)",
     50: "rgba(255, 255, 255, 0.50)",
     60: "rgba(255, 255, 255, 0.60)",
     70: "rgba(255, 255, 255, 0.70)",
+    75: "rgba(255, 255, 255, 0.75)",
     80: "rgba(255, 255, 255, 0.80)",
     90: "rgba(255, 255, 255, 0.90)",
   },
@@ -31,8 +33,8 @@ export const glassColors = {
 };
 
 export const glassBlur = {
-  light: 10,
-  medium: 25,
+  light: 14,
+  medium: 32,
   heavy: 50,
   ultraHeavy: 80,
 };
@@ -40,19 +42,19 @@ export const glassBlur = {
 export const glassBorder = {
   light: {
     borderWidth: 1,
-    borderColor: glassColors.white[20],
+    borderColor: glassColors.white[35],
   },
   medium: {
     borderWidth: 1,
-    borderColor: glassColors.white[30],
+    borderColor: glassColors.white[40],
   },
   heavy: {
     borderWidth: 1.5,
-    borderColor: glassColors.white[40],
+    borderColor: glassColors.white[50],
   },
   specular: {
     borderWidth: 1,
-    borderColor: glassColors.white[50],
+    borderColor: glassColors.white[60],
   },
 };
 
@@ -169,36 +171,36 @@ export interface SportGlassTheme {
 }
 
 const footballGlass: SportGlassTheme = {
-  glassColor: "rgba(46, 125, 50, 0.08)",
-  glassTint: "rgba(46, 125, 50, 0.12)",
-  blurIntensity: 25,
-  borderGlow: "rgba(76, 175, 80, 0.35)",
-  gradientStart: "#2E7D32",
+  glassColor: "rgba(27, 138, 46, 0.10)",
+  glassTint: "rgba(27, 138, 46, 0.15)",
+  blurIntensity: 32,
+  borderGlow: "rgba(76, 175, 80, 0.45)",
+  gradientStart: "#1B8A2E",
   gradientEnd: "#66BB6A",
   backgroundGradient: ["#F1F8E9", "#E8F5E9", "#DCEDC8"],
-  primary: "#2E7D32",
+  primary: "#1B8A2E",
 };
 
 const padelGlass: SportGlassTheme = {
-  glassColor: "rgba(2, 136, 209, 0.08)",
-  glassTint: "rgba(2, 136, 209, 0.12)",
-  blurIntensity: 25,
-  borderGlow: "rgba(41, 182, 246, 0.35)",
-  gradientStart: "#0288D1",
+  glassColor: "rgba(2, 119, 189, 0.10)",
+  glassTint: "rgba(2, 119, 189, 0.15)",
+  blurIntensity: 32,
+  borderGlow: "rgba(41, 182, 246, 0.45)",
+  gradientStart: "#0277BD",
   gradientEnd: "#4FC3F7",
   backgroundGradient: ["#E1F5FE", "#B3E5FC", "#E0F7FA"],
-  primary: "#0288D1",
+  primary: "#0277BD",
 };
 
 const tennisGlass: SportGlassTheme = {
-  glassColor: "rgba(239, 108, 0, 0.08)",
-  glassTint: "rgba(239, 108, 0, 0.12)",
-  blurIntensity: 25,
-  borderGlow: "rgba(255, 152, 0, 0.35)",
-  gradientStart: "#EF6C00",
+  glassColor: "rgba(230, 81, 0, 0.10)",
+  glassTint: "rgba(230, 81, 0, 0.15)",
+  blurIntensity: 32,
+  borderGlow: "rgba(255, 152, 0, 0.45)",
+  gradientStart: "#E65100",
   gradientEnd: "#FFB74D",
   backgroundGradient: ["#FFF3E0", "#FFE0B2", "#FFF8E1"],
-  primary: "#EF6C00",
+  primary: "#E65100",
 };
 
 const sportGlassThemes: Record<SportType, SportGlassTheme> = {
@@ -212,7 +214,7 @@ export function getSportGlassTheme(sport: SportType): SportGlassTheme {
 }
 
 export const defaultBackground = {
-  gradientColors: ["#F5F5DC", "#FBFBE2", "#F0EDDA"] as const,
+  gradientColors: ["#FDFDF0", "#FBFBE2", "#F5F2D8"] as const,
 };
 
 export const defaultSportTheme: SportGlassTheme = footballGlass;
