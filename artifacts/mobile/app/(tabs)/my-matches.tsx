@@ -72,11 +72,11 @@ export default function MyMatchesScreen() {
         <Text style={[styles.title, { color: colors.onSurface }]}>مبارياتي</Text>
 
         <View style={[styles.summaryBar, neu.raisedSm, { backgroundColor: colors.surfaceContainerLow }]}>
-          <StatBadge variant="card" icon="calendar-outline" value={upcoming.length} label="قادمة" color={colors.primary} />
+          <StatBadge variant="card" size="lg" icon="calendar-outline" value={upcoming.length} label="قادمة" color={colors.primary} />
           <View style={[styles.summaryDivider, { backgroundColor: colors.outline + "30" }]} />
-          <StatBadge variant="card" icon="shield-outline" value={organized.length} label="كمنظّم" color={colors.tertiary} />
+          <StatBadge variant="card" size="lg" icon="shield-outline" value={organized.length} label="كمنظّم" color={colors.tertiary} />
           <View style={[styles.summaryDivider, { backgroundColor: colors.outline + "30" }]} />
-          <StatBadge variant="card" icon="checkmark-circle-outline" value={`${attendanceRate}%`} label="الحضور" color={colors.success} />
+          <StatBadge variant="card" size="lg" icon="checkmark-circle-outline" value={`${attendanceRate}%`} label="الحضور" color={colors.success} />
         </View>
 
         <View style={[styles.tabContainer, { backgroundColor: colors.surfaceContainerHigh }]}>
@@ -162,23 +162,23 @@ export default function MyMatchesScreen() {
                       style={[
                         styles.attendanceBadge,
                         {
-                          backgroundColor: attended ? colors.success + "18" : colors.destructive + "15",
-                          borderColor: attended ? colors.success + "40" : colors.destructive + "30",
+                          backgroundColor: attended ? colors.success + "20" : colors.destructive + "18",
+                          borderColor: attended ? colors.success + "50" : colors.destructive + "40",
                         },
                       ]}
                     >
                       <Ionicons
                         name={attended ? "checkmark-circle" : "close-circle"}
-                        size={14}
+                        size={16}
                         color={attended ? colors.success : colors.destructive}
                       />
                       <Text
                         style={[
                           styles.attendanceBadgeText,
-                          { color: attended ? colors.success : colors.destructive },
+                          { color: attended ? colors.success : colors.destructive, fontSize: 13 },
                         ]}
                       >
-                        {attended ? "حضر" : "غاب"}
+                        {attended ? "حضرت ✓" : "غبت"}
                       </Text>
                     </View>
                   )}

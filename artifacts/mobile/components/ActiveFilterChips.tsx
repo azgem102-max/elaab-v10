@@ -78,11 +78,17 @@ export function ActiveFilterChips({
       {chips.map((chip) => (
         <View
           key={chip.key}
-          style={[styles.chip, { backgroundColor: colors.primaryContainer }]}
+          style={[
+            styles.chip,
+            {
+              backgroundColor: colors.primary + "18",
+              borderColor: colors.primary + "35",
+            },
+          ]}
         >
           <Text style={[styles.chipLabel, { color: colors.primary }]}>{chip.label}</Text>
-          <Pressable onPress={chip.onRemove} hitSlop={6} style={styles.removeBtn}>
-            <Ionicons name="close-circle" size={16} color={colors.primary} />
+          <Pressable onPress={chip.onRemove} hitSlop={8} style={[styles.removeBtn, { backgroundColor: colors.primary + "22" }]}>
+            <Ionicons name="close" size={12} color={colors.primary} />
           </Pressable>
         </View>
       ))}
@@ -99,16 +105,21 @@ const styles = StyleSheet.create({
   chip: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 4,
+    gap: 6,
     paddingHorizontal: 12,
-    paddingVertical: 7,
-    borderRadius: 24,
+    paddingVertical: 8,
+    borderRadius: 100,
+    borderWidth: 1,
   },
   chipLabel: {
     fontSize: 13,
-    fontFamily: "Cairo_600SemiBold",
+    fontFamily: "Cairo_700Bold",
   },
   removeBtn: {
-    marginLeft: 2,
+    width: 18,
+    height: 18,
+    borderRadius: 9,
+    alignItems: "center",
+    justifyContent: "center",
   },
 });

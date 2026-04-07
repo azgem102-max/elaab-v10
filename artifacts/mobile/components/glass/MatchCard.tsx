@@ -155,8 +155,10 @@ function MatchCardInner({
       ]}
     >
       <View style={[styles.card, { backgroundColor: colors.surfaceContainerLowest, overflow: "hidden" }]}>
+        <View style={[styles.sportAccentBar, { backgroundColor: sc }]} />
+
         <LinearGradient
-          colors={[theme.cardGradientStart, theme.cardGradientEnd]}
+          colors={[theme.cardGradientStart + "28", theme.cardGradientEnd + "10"]}
           start={{ x: 0, y: 0 }}
           end={{ x: 1, y: 1 }}
           style={styles.gradientHeader}
@@ -209,9 +211,9 @@ function MatchCardInner({
                   </Text>
                 </View>
               )}
-              <View style={[styles.categoryPill, { backgroundColor: theme.badgeBackground }]}>
+              <View style={[styles.categoryPill, { backgroundColor: sc + "22", borderWidth: 1, borderColor: sc + "40" }]}>
                 <View style={[styles.sportDot, { backgroundColor: sc }]} />
-                <Text style={[styles.categoryPillText, { color: sc }]}>
+                <Text style={[styles.categoryPillText, { color: sc, fontFamily: "Cairo_700Bold" }]}>
                   {SPORT_LABELS[match.sport] ?? match.sport}
                 </Text>
               </View>
@@ -241,40 +243,40 @@ function MatchCardInner({
               <Text style={[styles.score, { color: theme.primary }]}>{scoreAway}</Text>
             </View>
           ) : (
-            <View style={[styles.infoCard, { backgroundColor: theme.infoBackground }]}>
+            <View style={[styles.infoCard, { backgroundColor: sc + "0D" }]}>
               <View style={styles.infoRow}>
-                <Text style={[styles.infoText, { color: colors.mutedForeground }]}>{matchTime}</Text>
-                <Ionicons name="time-outline" size={13} color={colors.mutedForeground} />
+                <Text style={[styles.infoText, { color: colors.onSurfaceVariant }]}>{matchTime}</Text>
+                <Ionicons name="time-outline" size={14} color={sc} />
               </View>
               <View style={styles.infoRow}>
                 {searchQuery ? (
                   <HighlightText
                     text={formatDate(match.date)}
                     query={searchQuery}
-                    style={[styles.infoText, { color: colors.mutedForeground }]}
+                    style={[styles.infoText, { color: colors.onSurfaceVariant }]}
                     highlightStyle={{ fontFamily: "Cairo_700Bold", backgroundColor: "rgba(255,200,0,0.35)" }}
                     numberOfLines={1}
                   />
                 ) : (
-                  <Text style={[styles.infoText, { color: colors.mutedForeground }]}>{dateStr}</Text>
+                  <Text style={[styles.infoText, { color: colors.onSurfaceVariant }]}>{dateStr}</Text>
                 )}
-                <Ionicons name="calendar-outline" size={13} color={colors.mutedForeground} />
+                <Ionicons name="calendar-outline" size={14} color={sc} />
               </View>
               <View style={styles.infoRow}>
                 {searchQuery ? (
                   <HighlightText
                     text={match.venue}
                     query={searchQuery}
-                    style={[styles.infoText, { color: colors.mutedForeground }]}
+                    style={[styles.infoText, { color: colors.onSurfaceVariant }]}
                     highlightStyle={{ fontFamily: "Cairo_700Bold", backgroundColor: "rgba(255,200,0,0.35)" }}
                     numberOfLines={1}
                   />
                 ) : (
-                  <Text style={[styles.infoText, { color: colors.mutedForeground }]} numberOfLines={1}>
+                  <Text style={[styles.infoText, { color: colors.onSurfaceVariant }]} numberOfLines={1}>
                     {match.venue}
                   </Text>
                 )}
-                <Ionicons name="location-outline" size={13} color={colors.mutedForeground} />
+                <Ionicons name="location-outline" size={14} color={sc} />
               </View>
             </View>
           )}
@@ -341,7 +343,7 @@ function MatchCardInner({
                         <Text style={[styles.actionBtnText, { color: colors.mutedForeground }]}>مكتملة</Text>
                       ) : (
                         <LinearGradient
-                          colors={[colors.primary, colors.primaryContainer]}
+                          colors={[sc, sc + "BB"]}
                           start={{ x: 0, y: 0 }}
                           end={{ x: 1, y: 1 }}
                           style={styles.gradientBtnInner}
@@ -389,17 +391,29 @@ const styles = StyleSheet.create({
   card: {
     borderRadius: 20,
   },
+  sportAccentBar: {
+    position: "absolute",
+    right: 0,
+    top: 0,
+    bottom: 0,
+    width: 4,
+    borderTopRightRadius: 20,
+    borderBottomRightRadius: 20,
+    zIndex: 2,
+  },
   gradientHeader: {
     ...StyleSheet.absoluteFillObject,
-    opacity: 0.3,
+    opacity: 1,
     borderRadius: 20,
   },
   gradientTopSection: {
     padding: spacing.md,
+    paddingRight: spacing.md + 6,
     gap: spacing.xs,
   },
   bodySection: {
     paddingHorizontal: spacing.md,
+    paddingRight: spacing.md + 6,
     paddingBottom: spacing.md,
     gap: spacing.sm,
   },
@@ -429,9 +443,9 @@ const styles = StyleSheet.create({
     borderRadius: 100,
   },
   sportDot: {
-    width: 6,
-    height: 6,
-    borderRadius: 3,
+    width: 7,
+    height: 7,
+    borderRadius: 3.5,
   },
   categoryPillText: {
     ...typography.labelSm,
@@ -479,17 +493,18 @@ const styles = StyleSheet.create({
   },
   infoCard: {
     borderRadius: 12,
-    padding: spacing.xs + 2,
-    gap: 6,
+    padding: spacing.xs + 4,
+    gap: 7,
   },
   infoRow: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 6,
+    gap: 7,
     justifyContent: "flex-end",
   },
   infoText: {
-    ...typography.bodySm,
+    fontSize: 13,
+    fontFamily: "Cairo_600SemiBold",
     textAlign: "right",
     flex: 1,
   },

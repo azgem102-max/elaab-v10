@@ -149,10 +149,10 @@ function RadarChartFallback({ resetError }: ErrorFallbackProps) {
 
 function RadarChart({ scores }: { scores: { label: string; value: number }[] }) {
   const colors = useColors();
-  const size = width * 0.58;
+  const size = width * 0.65;
   const cx = size / 2;
   const cy = size / 2;
-  const r = size * 0.36;
+  const r = size * 0.33;
   const n = scores.length;
 
   function getPoint(idx: number, radius: number) {
@@ -170,8 +170,8 @@ function RadarChart({ scores }: { scores: { label: string; value: number }[] }) 
     <Svg width={size} height={size}>
       <Defs>
         <SvgLinearGradient id="radarFill" x1="0" y1="0" x2="0" y2="1">
-          <Stop offset="0%" stopColor={colors.primary} stopOpacity="0.25" />
-          <Stop offset="100%" stopColor={colors.primary} stopOpacity="0.08" />
+          <Stop offset="0%" stopColor={colors.primary} stopOpacity="0.45" />
+          <Stop offset="100%" stopColor={colors.primary} stopOpacity="0.15" />
         </SvgLinearGradient>
       </Defs>
       {gridLevels.map((level, li) => {
@@ -184,25 +184,25 @@ function RadarChart({ scores }: { scores: { label: string; value: number }[] }) 
             key={level}
             points={pts}
             fill="none"
-            stroke={li === gridLevels.length - 1 ? colors.primary + "20" : colors.primary + "12"}
+            stroke={li === gridLevels.length - 1 ? colors.primary + "40" : colors.primary + "18"}
             strokeWidth={li === gridLevels.length - 1 ? 1.5 : 1}
           />
         );
       })}
       {scores.map((_, i) => {
         const outer = getPoint(i, r);
-        return <Line key={i} x1={cx} y1={cy} x2={outer.x} y2={outer.y} stroke={colors.primary + "18"} strokeWidth={1} />;
+        return <Line key={i} x1={cx} y1={cy} x2={outer.x} y2={outer.y} stroke={colors.primary + "25"} strokeWidth={1} />;
       })}
       <Polygon points={polygonPoints} fill="url(#radarFill)" stroke={colors.primary} strokeWidth={2.5} strokeLinejoin="round" />
       {scores.map((s, i) => {
-        const pt = getPoint(i, r + 22);
+        const pt = getPoint(i, r + 26);
         return (
           <SvgText
             key={i}
             x={pt.x}
             y={pt.y + 4}
             textAnchor="middle"
-            fontSize={11}
+            fontSize={12}
             fill={colors.onSurface}
             fontFamily="Cairo_700Bold"
             fontWeight="700"
@@ -214,7 +214,7 @@ function RadarChart({ scores }: { scores: { label: string; value: number }[] }) 
       {scores.map((s, i) => {
         const pt = getPoint(i, (s.value / 100) * r);
         return (
-          <Circle key={`dot-${i}`} cx={pt.x} cy={pt.y} r={4} fill={colors.primary} stroke="#fff" strokeWidth={1.5} />
+          <Circle key={`dot-${i}`} cx={pt.x} cy={pt.y} r={5} fill={colors.primary} stroke="#fff" strokeWidth={2} />
         );
       })}
     </Svg>
@@ -380,7 +380,20 @@ export default function ProfileScreen() {
       contentContainerStyle={[styles.scroll, { paddingTop: topPad + 12, paddingBottom: botPad }]}
       showsVerticalScrollIndicator={false}
     >
-      <View style={[styles.heroCard, neu.raised, { backgroundColor: colors.surfaceContainerLow }]}>
+      <View style={[styles.heroCard, neu.raised, { backgroundColor: colors.surfaceContainerLow, overflow: "hidden" }]}>
+        {user.sports.length > 0 && (() => {
+          const primarySport = user.sports[0];
+          const sc = SPORT_COLORS[primarySport] ?? { main: colors.primary, light: colors.primaryLight, container: colors.primaryContainer };
+          return (
+            <LinearGradient
+              colors={[sc.main + "22", sc.light + "10", "transparent"]}
+              start={{ x: 1, y: 0 }}
+              end={{ x: 0, y: 1 }}
+              style={StyleSheet.absoluteFill}
+              pointerEvents="none"
+            />
+          );
+        })()}
         <View style={styles.heroTop}>
           <View style={{ width: PROGRESS_SIZE, height: PROGRESS_SIZE, alignItems: "center", justifyContent: "center" }}>
             <CircularProgress
@@ -480,19 +493,25 @@ export default function ProfileScreen() {
       <View style={[styles.statsCard, neu.raised, { backgroundColor: colors.surfaceContainerLow }]}>
         <Text style={[styles.sectionTitle, { color: colors.onSurface }]}>إحصائياتك</Text>
         <View style={styles.statsGrid}>
-          <View style={[styles.statItem, { backgroundColor: colors.surfaceContainerHigh, borderRadius: 18 }]}>
-            <Ionicons name="football-outline" size={22} color={colors.primary} />
-            <Text style={[styles.statNum, { color: colors.onSurface }]}>{user.matchesPlayed}</Text>
+          <View style={[styles.statItem, { backgroundColor: colors.primary + "12", borderRadius: 18, borderWidth: 1, borderColor: colors.primary + "20" }]}>
+            <View style={[styles.statIconWrap, { backgroundColor: colors.primary + "20" }]}>
+              <Ionicons name="football-outline" size={20} color={colors.primary} />
+            </View>
+            <Text style={[styles.statNum, { color: colors.onSurface, fontSize: 28 }]}>{user.matchesPlayed}</Text>
             <Text style={[styles.statLabel, { color: colors.mutedForeground }]}>مباراة</Text>
           </View>
-          <View style={[styles.statItem, { backgroundColor: colors.surfaceContainerHigh, borderRadius: 18 }]}>
-            <Ionicons name="checkmark-circle-outline" size={22} color={relColor} />
-            <Text style={[styles.statNum, { color: colors.onSurface }]}>{attendanceRate > 0 ? `${attendanceRate}%` : "—"}</Text>
+          <View style={[styles.statItem, { backgroundColor: relColor + "12", borderRadius: 18, borderWidth: 1, borderColor: relColor + "20" }]}>
+            <View style={[styles.statIconWrap, { backgroundColor: relColor + "20" }]}>
+              <Ionicons name="checkmark-circle-outline" size={20} color={relColor} />
+            </View>
+            <Text style={[styles.statNum, { color: colors.onSurface, fontSize: 28 }]}>{attendanceRate > 0 ? `${attendanceRate}%` : "—"}</Text>
             <Text style={[styles.statLabel, { color: colors.mutedForeground }]}>الحضور</Text>
           </View>
-          <View style={[styles.statItem, { backgroundColor: colors.surfaceContainerHigh, borderRadius: 18 }]}>
-            <Ionicons name="star-outline" size={22} color={colors.warning} />
-            <Text style={[styles.statNum, { color: colors.onSurface }]}>{avgRating}</Text>
+          <View style={[styles.statItem, { backgroundColor: colors.warning + "12", borderRadius: 18, borderWidth: 1, borderColor: colors.warning + "20" }]}>
+            <View style={[styles.statIconWrap, { backgroundColor: colors.warning + "20" }]}>
+              <Ionicons name="star-outline" size={20} color={colors.warning} />
+            </View>
+            <Text style={[styles.statNum, { color: colors.onSurface, fontSize: 28 }]}>{avgRating}</Text>
             <Text style={[styles.statLabel, { color: colors.mutedForeground }]}>متوسط التقييم</Text>
           </View>
         </View>
@@ -733,7 +752,8 @@ const styles = StyleSheet.create({
 
   statsCard: { borderRadius: 24, padding: 20, gap: 14 },
   statsGrid: { flexDirection: "row", gap: 10 },
-  statItem: { flex: 1, alignItems: "center", gap: 6, paddingVertical: 14 },
+  statItem: { flex: 1, alignItems: "center", gap: 6, paddingVertical: 16 },
+  statIconWrap: { width: 38, height: 38, borderRadius: 19, alignItems: "center", justifyContent: "center" },
   statNum: { fontSize: 22, fontFamily: "Cairo_700Bold", lineHeight: 30 },
   statLabel: { fontSize: 11, fontFamily: "Cairo_600SemiBold", textAlign: "center" },
 

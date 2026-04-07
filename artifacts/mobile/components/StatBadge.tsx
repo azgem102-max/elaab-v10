@@ -26,18 +26,22 @@ export function StatBadge({
 
   if (variant === "card") {
     return (
-      <View style={[styles.card, { backgroundColor: accentColor + "15" }]}>
-        {icon && <Ionicons name={icon} size={size === "sm" ? 14 : size === "lg" ? 22 : 18} color={accentColor} />}
+      <View style={[styles.card, { backgroundColor: accentColor + "12" }]}>
+        {icon && (
+          <View style={[styles.iconWrap, { backgroundColor: accentColor + "20" }]}>
+            <Ionicons name={icon} size={size === "sm" ? 14 : size === "lg" ? 22 : 18} color={accentColor} />
+          </View>
+        )}
         <Text
           style={[
             styles.cardValue,
-            { color: colors.onSurface, fontSize: size === "sm" ? 16 : size === "lg" ? 24 : 20 },
+            { color: colors.onSurface, fontSize: size === "sm" ? 20 : size === "lg" ? 28 : 24 },
           ]}
         >
           {value}
         </Text>
         {label && (
-          <Text style={[styles.cardLabel, { color: colors.mutedForeground }]}>{label}</Text>
+          <Text style={[styles.cardLabel, { color: accentColor + "CC" }]}>{label}</Text>
         )}
       </View>
     );
@@ -82,17 +86,25 @@ const styles = StyleSheet.create({
   },
   card: {
     alignItems: "center",
-    gap: 4,
+    gap: 6,
     paddingHorizontal: spacing.sm,
-    paddingVertical: spacing.xs,
-    borderRadius: 12,
-    minWidth: 60,
+    paddingVertical: 12,
+    borderRadius: 16,
+    minWidth: 70,
+  },
+  iconWrap: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    alignItems: "center",
+    justifyContent: "center",
   },
   cardValue: {
     fontFamily: "Cairo_700Bold",
+    lineHeight: 32,
   },
   cardLabel: {
-    fontFamily: "Cairo_400Regular",
+    fontFamily: "Cairo_700Bold",
     fontSize: 11,
   },
 });

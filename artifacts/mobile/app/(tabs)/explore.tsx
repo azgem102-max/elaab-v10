@@ -6,6 +6,7 @@ import { useActiveSport } from "@/context/SportFilterContext";
 import { api, ApiMatch } from "@/services/api";
 import { useColors } from "@/hooks/useColors";
 import { neu } from "@/constants/neu";
+import { getSportTheme } from "@/constants/sportTheme";
 import { GlassScreenHeader } from "@/components/glass/GlassScreenHeader";
 import { GlassInput } from "@/components/glass/GlassInput";
 import { MatchCard } from "@/components/glass/MatchCard";
@@ -461,20 +462,26 @@ export default function ExploreScreen() {
       <GlassScreenHeader style={{ paddingTop: topPad + 12, paddingHorizontal: 20, gap: 10, paddingBottom: 8 }}>
         <View style={styles.headerTitleRow}>
           <View style={styles.headerActions}>
-            <Pressable
-              style={[
-                styles.viewToggle,
-                neu.raisedSm,
-                { backgroundColor: viewMode === "map" ? colors.primary : colors.surfaceContainerLow },
-              ]}
-              onPress={() => switchViewMode(viewMode === "list" ? "map" : "list")}
-            >
-              <Ionicons
-                name={viewMode === "list" ? "map-outline" : "list-outline"}
-                size={20}
-                color={viewMode === "map" ? "#fff" : colors.primary}
-              />
-            </Pressable>
+            <View style={[styles.viewToggleGroup, { backgroundColor: colors.surfaceContainerHigh }]}>
+              <Pressable
+                style={[
+                  styles.viewToggleBtn,
+                  viewMode === "list" && { backgroundColor: colors.primary },
+                ]}
+                onPress={() => switchViewMode("list")}
+              >
+                <Ionicons name="list-outline" size={17} color={viewMode === "list" ? "#fff" : colors.onSurfaceVariant} />
+              </Pressable>
+              <Pressable
+                style={[
+                  styles.viewToggleBtn,
+                  viewMode === "map" && { backgroundColor: colors.primary },
+                ]}
+                onPress={() => switchViewMode("map")}
+              >
+                <Ionicons name="map-outline" size={17} color={viewMode === "map" ? "#fff" : colors.onSurfaceVariant} />
+              </Pressable>
+            </View>
             <Pressable
               style={[
                 styles.filterBtn,
@@ -568,23 +575,28 @@ export default function ExploreScreen() {
         </ScrollView>
 
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filterBar}>
-          {SPORT_FILTERS.map((f) => (
-            <Pressable
-              key={f.key}
-              style={[
-                styles.filterChip,
-                sportFilter === f.key
-                  ? { backgroundColor: colors.primary }
-                  : [neu.raisedSm, { backgroundColor: colors.surfaceContainerLow }],
-              ]}
-              onPress={() => setSportFilter(f.key)}
-            >
-              <Text style={styles.filterEmoji}>{f.emoji}</Text>
-              <Text style={[styles.filterText, { color: sportFilter === f.key ? "#fff" : colors.onSurfaceVariant }]}>
-                {f.label}
-              </Text>
-            </Pressable>
-          ))}
+          {SPORT_FILTERS.map((f) => {
+            const theme = f.key !== "all" ? getSportTheme(f.key as SportType) : null;
+            const isActive = sportFilter === f.key;
+            const activeBg = theme ? theme.primary : colors.primary;
+            return (
+              <Pressable
+                key={f.key}
+                style={[
+                  styles.filterChip,
+                  isActive
+                    ? { backgroundColor: activeBg }
+                    : [neu.raisedSm, { backgroundColor: colors.surfaceContainerLow }],
+                ]}
+                onPress={() => setSportFilter(f.key)}
+              >
+                <Text style={styles.filterEmoji}>{f.emoji}</Text>
+                <Text style={[styles.filterText, { color: isActive ? "#fff" : colors.onSurfaceVariant }]}>
+                  {f.label}
+                </Text>
+              </Pressable>
+            );
+          })}
         </ScrollView>
 
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filterBar}>
@@ -918,6 +930,19 @@ const styles = StyleSheet.create({
   headerActions: { flexDirection: "row", alignItems: "center", gap: 8 },
   title: { fontSize: 26, fontFamily: "Cairo_700Bold", textAlign: "right", lineHeight: 36 },
   viewToggle: { width: 40, height: 40, borderRadius: 20, alignItems: "center", justifyContent: "center" },
+  viewToggleGroup: {
+    flexDirection: "row",
+    borderRadius: 22,
+    padding: 3,
+    gap: 2,
+  },
+  viewToggleBtn: {
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    alignItems: "center",
+    justifyContent: "center",
+  },
   filterBtn: {
     width: 40,
     height: 40,

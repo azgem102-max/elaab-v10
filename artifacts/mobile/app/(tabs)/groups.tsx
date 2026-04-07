@@ -359,19 +359,28 @@ const MyGroupCard = React.memo(function MyGroupCard({ group, currentUserId, onLe
       onPress={() => router.push({ pathname: "/group-detail", params: { id: group.id } })}
     >
       <LinearGradient
-        colors={[theme.cardGradientStart, theme.primary + "CC", theme.cardGradientEnd]}
-        start={{ x: 0, y: 0 }}
+        colors={[theme.primary, theme.primary + "DD", theme.cardGradientEnd + "99"]}
+        start={{ x: 0.15, y: 0 }}
         end={{ x: 1, y: 1 }}
+        style={StyleSheet.absoluteFill}
+      />
+      <LinearGradient
+        colors={["rgba(0,0,0,0.02)", "rgba(0,0,0,0.25)"]}
+        start={{ x: 0, y: 0 }}
+        end={{ x: 0, y: 1 }}
         style={StyleSheet.absoluteFill}
       />
 
       <View style={styles.myCardContent}>
         <View style={styles.myCardTop}>
-          <View style={[styles.sportPill, { backgroundColor: "rgba(255,255,255,0.25)" }]}>
+          <View style={[styles.sportPill, { backgroundColor: "rgba(255,255,255,0.22)", borderWidth: 1, borderColor: "rgba(255,255,255,0.3)" }]}>
+            <Text style={styles.sportEmoji}>
+              {group.sport === "football" ? "⚽" : group.sport === "padel" ? "🏓" : "🎾"}
+            </Text>
             <Text style={styles.sportPillText}>{sportLabel(group.sport)}</Text>
           </View>
           {!group.isPublic && (
-            <View style={[styles.lockBadge, { backgroundColor: "rgba(0,0,0,0.2)" }]}>
+            <View style={[styles.lockBadge, { backgroundColor: "rgba(0,0,0,0.25)" }]}>
               <Ionicons name="lock-closed" size={11} color="#fff" />
             </View>
           )}
@@ -381,23 +390,23 @@ const MyGroupCard = React.memo(function MyGroupCard({ group, currentUserId, onLe
           <Text style={styles.myCardName} numberOfLines={2}>{group.name}</Text>
           <View style={styles.memberRow}>
             <Text style={styles.memberCountText}>{group.memberCount} عضو</Text>
-            <Ionicons name="people" size={14} color="rgba(255,255,255,0.8)" />
+            <Ionicons name="people" size={15} color="rgba(255,255,255,0.9)" />
           </View>
         </View>
 
         {group.nextMatch && (
-          <View style={[styles.nextMatchPill, { backgroundColor: "rgba(0,0,0,0.18)" }]}>
+          <View style={[styles.nextMatchPill, { backgroundColor: "rgba(0,0,0,0.22)" }]}>
             <Text style={styles.nextMatchPillText} numberOfLines={1}>
               {typeof group.nextMatch === "object" ? group.nextMatch.title : group.nextMatch}
             </Text>
-            <Ionicons name="calendar-outline" size={12} color="rgba(255,255,255,0.85)" />
+            <Ionicons name="calendar-outline" size={13} color="rgba(255,255,255,0.9)" />
           </View>
         )}
 
         <View style={styles.myCardActions}>
           {group.adminId === currentUserId && (
             <Pressable
-              style={[styles.cardActionBtn, { backgroundColor: "rgba(255,255,255,0.25)" }]}
+              style={[styles.cardActionBtn, { backgroundColor: "rgba(255,255,255,0.28)" }]}
               onPress={(e) => {
                 e.stopPropagation();
                 router.push({ pathname: "/group-detail", params: { id: group.id, showInvite: "1" } });
@@ -408,7 +417,7 @@ const MyGroupCard = React.memo(function MyGroupCard({ group, currentUserId, onLe
             </Pressable>
           )}
           <Pressable
-            style={[styles.cardActionBtn, { backgroundColor: "rgba(0,0,0,0.18)" }]}
+            style={[styles.cardActionBtn, { backgroundColor: "rgba(0,0,0,0.22)" }]}
             onPress={(e) => { e.stopPropagation(); onLeave(); }}
           >
             <Text style={styles.cardActionBtnText}>غادر</Text>
@@ -427,6 +436,7 @@ const DiscoverGroupCard = React.memo(function DiscoverGroupCard({ group, onJoin 
   const sc = sportColor(group.sport, colors);
   const theme = getSportTheme(group.sport);
   const isJoined = group.isJoined;
+  const sportEmoji = group.sport === "football" ? "⚽" : group.sport === "padel" ? "🏓" : "🎾";
 
   return (
     <Pressable
@@ -434,20 +444,24 @@ const DiscoverGroupCard = React.memo(function DiscoverGroupCard({ group, onJoin 
       onPress={() => router.push({ pathname: "/group-detail", params: { id: group.id } })}
     >
       <SurfaceCard style={styles.discoverCardSurface}>
-        <View style={[styles.discoverSidebar, { backgroundColor: isJoined ? colors.success : sc }]} />
+        <View style={[styles.discoverSidebar, { backgroundColor: isJoined ? colors.success : sc, width: 6 }]} />
 
         <View style={styles.discoverContent}>
           <View style={styles.discoverTop}>
             <View style={styles.discoverTopRight}>
-              <View style={[styles.discoverSportBadge, { backgroundColor: theme.badgeBackground }]}>
-                <View style={[styles.sportDot, { backgroundColor: sc }]} />
-                <Text style={[styles.discoverSportText, { color: sc }]}>{sportLabel(group.sport)}</Text>
+              <View style={[styles.discoverGroupAvatar, { backgroundColor: sc + "20", borderColor: sc + "35" }]}>
+                <Text style={{ fontSize: 22 }}>{sportEmoji}</Text>
               </View>
-              {!group.isPublic && (
-                <View style={[styles.smallLockBadge, { backgroundColor: colors.surfaceContainerHigh }]}>
-                  <Ionicons name="lock-closed" size={11} color={colors.mutedForeground} />
+              <View style={{ alignItems: "flex-start", gap: 2 }}>
+                <Text style={[styles.discoverName, { color: colors.onSurface, marginBottom: 0 }]} numberOfLines={1}>{group.name}</Text>
+                <View style={[styles.discoverSportBadge, { backgroundColor: sc + "18" }]}>
+                  <View style={[styles.sportDot, { backgroundColor: sc }]} />
+                  <Text style={[styles.discoverSportText, { color: sc }]}>{sportLabel(group.sport)}</Text>
+                  {!group.isPublic && (
+                    <Ionicons name="lock-closed" size={10} color={sc} />
+                  )}
                 </View>
-              )}
+              </View>
             </View>
             {isJoined && (
               <View style={[styles.memberBadgeJoined, { backgroundColor: colors.success + "18", borderColor: colors.success + "40" }]}>
@@ -457,16 +471,17 @@ const DiscoverGroupCard = React.memo(function DiscoverGroupCard({ group, onJoin 
             )}
           </View>
 
-          <Text style={[styles.discoverName, { color: colors.onSurface }]}>{group.name}</Text>
-          <Text style={[styles.discoverDesc, { color: colors.mutedForeground }]} numberOfLines={2}>
-            {group.description}
-          </Text>
+          {group.description ? (
+            <Text style={[styles.discoverDesc, { color: colors.mutedForeground }]} numberOfLines={2}>
+              {group.description}
+            </Text>
+          ) : null}
 
           <View style={styles.discoverBottom}>
             <View style={styles.discoverMeta}>
-              <View style={[styles.memberBadge, { backgroundColor: colors.surfaceContainerHigh }]}>
-                <Ionicons name="people-outline" size={12} color={colors.mutedForeground} />
-                <Text style={[styles.memberBadgeText, { color: colors.mutedForeground }]}>{group.memberCount} عضو</Text>
+              <View style={[styles.memberBadge, { backgroundColor: sc + "12" }]}>
+                <Ionicons name="people-outline" size={12} color={sc} />
+                <Text style={[styles.memberBadgeText, { color: sc }]}>{group.memberCount} عضو</Text>
               </View>
               {group.nextMatch && (
                 <View style={[styles.memberBadge, { backgroundColor: colors.surfaceContainerHigh }]}>
@@ -560,7 +575,8 @@ const styles = StyleSheet.create({
   },
   myCardContent: { flex: 1, padding: 18, gap: 10, justifyContent: "space-between" },
   myCardTop: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
-  sportPill: { paddingHorizontal: 10, paddingVertical: 5, borderRadius: 20 },
+  sportPill: { flexDirection: "row", alignItems: "center", gap: 4, paddingHorizontal: 10, paddingVertical: 5, borderRadius: 20 },
+  sportEmoji: { fontSize: 13 },
   sportPillText: { fontSize: 12, fontFamily: "Cairo_700Bold", color: "#fff" },
   lockBadge: { width: 24, height: 24, borderRadius: 12, alignItems: "center", justifyContent: "center" },
   myCardMiddle: { gap: 6, flex: 1, justifyContent: "flex-end" },
@@ -589,12 +605,13 @@ const styles = StyleSheet.create({
   discoverSidebar: { width: 5 },
   discoverContent: { flex: 1, padding: 14, gap: 8 },
   discoverTop: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 },
-  discoverTopRight: { flexDirection: "row", alignItems: "center", gap: 6 },
-  discoverSportBadge: { flexDirection: "row", alignItems: "center", gap: 5, paddingHorizontal: 10, paddingVertical: 4, borderRadius: 20 },
+  discoverTopRight: { flexDirection: "row", alignItems: "center", gap: 10, flex: 1 },
+  discoverGroupAvatar: { width: 48, height: 48, borderRadius: 24, alignItems: "center", justifyContent: "center", borderWidth: 1.5 },
+  discoverSportBadge: { flexDirection: "row", alignItems: "center", gap: 5, paddingHorizontal: 8, paddingVertical: 3, borderRadius: 20 },
   sportDot: { width: 6, height: 6, borderRadius: 3 },
-  discoverSportText: { fontSize: 12, fontFamily: "Cairo_700Bold" },
+  discoverSportText: { fontSize: 11, fontFamily: "Cairo_700Bold" },
   smallLockBadge: { width: 22, height: 22, borderRadius: 11, alignItems: "center", justifyContent: "center" },
-  discoverName: { fontSize: 16, fontFamily: "Cairo_700Bold", textAlign: "right", lineHeight: 24 },
+  discoverName: { fontSize: 15, fontFamily: "Cairo_700Bold", textAlign: "right", lineHeight: 22 },
   discoverDesc: { fontSize: 13, fontFamily: "Cairo_400Regular", textAlign: "right", lineHeight: 20 },
   discoverBottom: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginTop: 4 },
   discoverMeta: { flexDirection: "row", gap: 8, alignItems: "center", flexWrap: "wrap", flex: 1 },
@@ -622,22 +639,22 @@ const styles = StyleSheet.create({
     position: "absolute",
     bottom: 100,
     end: 20,
-    width: 56,
-    height: 56,
-    borderRadius: 28,
+    width: 60,
+    height: 60,
+    borderRadius: 30,
     overflow: "hidden",
     ...Platform.select({
-      web: { boxShadow: "0px 8px 24px rgba(0,0,0,0.18), 0px 3px 8px rgba(0,0,0,0.10)" },
+      web: { boxShadow: "0px 10px 30px rgba(0,0,0,0.22), 0px 4px 10px rgba(0,0,0,0.12)" },
       default: {
-        shadowColor: "#000000",
+        shadowColor: "#2E7D32",
         shadowOffset: { width: 0, height: 8 },
-        shadowOpacity: 0.18,
-        shadowRadius: 24,
-        elevation: 10,
+        shadowOpacity: 0.35,
+        shadowRadius: 20,
+        elevation: 14,
       },
     }),
   },
-  fabGradient: { width: 56, height: 56, alignItems: "center", justifyContent: "center" },
+  fabGradient: { width: 60, height: 60, alignItems: "center", justifyContent: "center" },
 
   toast: {
     position: "absolute", bottom: 110, left: 20, right: 20,
